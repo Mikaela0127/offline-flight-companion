@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Flight Companion",
+    "slug": "offline-flight-companion",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "local.personal.flightcompanion"
+    },
+    "android": {
+      "package": "local.personal.flightcompanion",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Flight Companion uses GPS to show your ground speed, altitude and position in flight. It works without a network connection."
+        }
+      ],
+      [
+        "@maplibre/maplibre-react-native",
+        {
+          "android": {
+            "nativeVersion": "13.7.1"
+          }
+        }
+      ],
+      "./plugins/withMapAssets"
+    ]
+  }
+}

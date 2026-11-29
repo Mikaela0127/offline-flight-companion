@@ -1,0 +1,18 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'local.personal.flightcompanion'
+version = '0.1.0'
+
+// Build outside the iCloud-synced source tree, under the app's android/build (a .nosync folder).
+layout.buildDirectory = rootProject.layout.buildDirectory.dir('heading-sensor')
+
+android {
+  namespace "expo.modules.headingsensor"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}

@@ -1,0 +1,122 @@
+# Flight Companion
+
+An offline in-flight readout for flights without seatback screens, from the phone's own
+sensors: GPS ground speed, altitude, track and position, fix accuracy and age, an
+offline world map, and a compass. No network is needed at runtime: it works in
+airplane mode.
+
+Status: prototype. Android is the target (sideloaded APK); iOS is untested on a device.
+
+## What it shows
+
+| Readout | Source | Notes |
+|---|---|---|
+| Ground speed (km/h, kt, mph) | `expo-location` `coords.speed` (m/s) | iOS reports `-1` when invalid; shown as `—`. |
+| GPS altitude (ft, m, ± vertical accuracy) | `coords.altitude` | iOS: above mean sea level. Android: above the WGS 84 ellipsoid (can differ by tens of metres). |
+| Track (degrees true, cardinal) | `coords.heading` = GPS course over ground | Not the nose heading. Hidden below 1 m/s, where the course is noise. |
+| Phone heading (compass) | Android: rotation-vector sensor via the local module `modules/heading-sensor`; iOS: `expo-location` heading. `src/CompassCard.tsx`, `src/heading.ts` | A dial with a north needle that turns as the phone turns; the green marker is where the top of a flat phone points (on Android also the back of an upright one; iOS uses the system heading, which follows the top edge). True north (declination from `expo-location`), else magnetic. On Android it shows the sensor's own accuracy estimate (±°) with marks on the dial, and warns when the magnetic field strength suggests interference. The GPS track is marked on the dial: in an aircraft, metal and electronics deflect the magnetometer, so the GPS track is the reliable direction of travel. |
+| Position | lat/lon | |
+| Status, last-fix age, ± accuracy | fix timestamp | Green under 30 s, amber "stale" from 30 s, red "lost" from 2 min. Stale numbers are dimmed. |
+| Map | `src/FlightMap.tsx`, bundled Protomaps world tiles (zoom 0-7, ~190 MB) | The card follows the position; tap it for a full-screen map: drag, pinch, rotate, zoom 0 (whole world) to 10 (a big city fills the screen), "◎" re-centres. Beyond zoom 7 the data is enlarged, not more detailed. |
+| Settings (⚙ top right) | `src/SettingsScreen.tsx`, `src/settings.tsx`, `src/units.ts` | Appearance (System / Light / Dark; the map switches between the Protomaps light and dark styles), speed (km/h, kt, mph), altitude (ft, m; also for the cabin altitude), coordinates (decimal or deg/min/sec). Saved on the device with AsyncStorage. |
+| This session | `src/flight.ts` | Time to first fix, share of time with a fix under 30 s old, fix count, max speed and altitude. |
+| Cabin altitude (barometer) | `expo-sensors` `Barometer` (hPa) → ISA pressure altitude | Secondary and labelled: a pressurised cabin gives cabin altitude, not aircraft altitude. iOS devices only (not the simulator); many Android phones. |
+
+A cached location replayed from before the app started is shown dimmed and is not
+counted as the first fix. Fix ages and session times use the receipt time on a monotonic
+clock, so a phone clock that is off (common in airplane mode) does not mark live fixes
+stale. The screen is kept awake, because foreground location
+updates stop when the phone locks.
+
+## Run
+
+The map uses MapLibre's native module, so the app does not run in Expo Go; it needs a
+native build. Android is the supported target (the offline map assets are bundled for
+Android only):
+
+```bash
+npm install
+scripts/build-apk.sh                 # standalone release APK, see below
+npx expo run:android                 # or a development build on a connected phone
+```
+
+On iOS the app builds (`npx expo run:ios`) but is untested on a device, and the map
+shows no tiles because the map assets are not yet bundled for iOS.
+
+## Android APK (standalone, for the flight)
+
+```bash
+scripts/build-apk.sh
+# -> android/app/build/outputs/apk/release/app-release.apk
+```
+
+The script is local only (no EAS). It expects:
+
+- JDK 17: `brew install openjdk@17`.
+- An Android SDK with `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0`,
+  `ndk;27.1.12297006` and `cmake;3.22.1` (`brew install --cask
+  android-commandlinetools`, then `sdkmanager`).
+- `ANDROID_HOME` set, in the environment or in `scripts/local.env` (copy
+  `scripts/local.env.example`). That file can also name a disk image holding the SDK,
+  which the script mounts when needed: useful when the SDK lives on an exFAT external
+  disk, which lacks the symlinks and Unix permissions the NDK needs.
+- The offline map: `scripts/fetch-map-data.sh` downloads a Protomaps world basemap build
+  and extracts zoom 0-7 (~190 MB) into `map-data/`; the build script runs it if needed.
+
+The build uses only arm64-v8a, and caps memory at a 3 GB Gradle heap and two workers.
+The APK is signed with the template's debug keystore, whose key is public. That is fine
+for sideloading your own build, but it is not a store release, and an APK signed this
+way should not be distributed: anyone could sign an "update" with the same key.
+
+To install it, either copy the APK to the phone and open it (allow "install unknown
+apps"), or enable USB debugging and run
+`$ANDROID_HOME/platform-tools/adb install -r <apk>`.
+
+## iCloud and generated folders
+
+If the project sits in a folder synced by iCloud Drive (such as `~/Documents`): iCloud
+skips any name ending in `.nosync`.
+The generated folders `node_modules`, `android`, `ios` and `map-data` therefore live
+in `*.nosync` folders, each with a symlink to it under the plain name.
+`scripts/nosync.sh` (`npm run nosync`) sets up the folders and links; set `NOSYNC=1`
+in `scripts/local.env` so `scripts/build-apk.sh` runs it around prebuild. Outside an
+iCloud-synced folder, leave it off.
+
+- npm turns a symlinked `node_modules` back into a real folder. Run `npm run nosync`
+  after every `npm install` or `npx expo install`.
+- Prebuild in SDK 58 wipes `android/` unless it is given `--no-clean`. The wipe also
+  replaces the symlink. `scripts/build-apk.sh` passes `--no-clean` and runs
+  `nosync.sh` before and after prebuild.
+- iCloud can restore a deleted file in a synced folder as a `name 2.ext` conflict
+  copy. Such copies broke two builds before the folders were moved out of the sync.
+
+## iOS standalone (untested)
+
+`npx expo run:ios --device --configuration Release` needs CocoaPods, an Apple ID in
+Xcode and Developer Mode on the iPhone. A free Apple ID's signature lasts 7 days.
+
+## Test
+
+```bash
+npm test            # unit tests in src/*.test.ts (node --test)
+npm run typecheck
+```
+
+## Layout
+
+- `App.tsx` — the single screen.
+- `src/sensors.ts` — hooks: GPS watch (BestForNavigation, ~1 Hz), barometer, heading.
+- `src/flight.ts`, `src/units.ts`, `src/heading.ts` — pure, unit-tested logic: unit
+  conversion, validity of raw fields, ISA pressure altitude, session statistics, compass
+  maths.
+- `src/FlightMap.tsx`, `src/CompassCard.tsx`, `src/SettingsScreen.tsx` — the cards.
+- `modules/heading-sensor/` — a small local Expo module (Android) for the rotation-vector
+  sensor and its accuracy estimate.
+- `plugins/withMapAssets.js`, `scripts/` — map bundling and the local APK build.
+
+## Licence
+
+Code: MIT (see `LICENSE`). The generated map styles in `src/map/` come from Protomaps
+under BSD-3-Clause; map data © OpenStreetMap contributors under the ODbL; Noto fonts
+under the SIL Open Font License. Details and full texts: `THIRD_PARTY_NOTICES.md`. The
+map data and fonts are downloaded at build time and not part of this repository.
