@@ -1,0 +1,125 @@
+# Flight Companion
+
+[English](README.md) | [简体中文](README.zh-Hans.md) | **繁體中文**
+
+> 本文件譯自英文版 [README.md](README.md)；兩者如有出入，以英文版為準。
+
+給沒有椅背螢幕的航班用的離線飛行資訊 App，資料全部來自手機本身的感測器：GPS 地速、高度、
+航跡與位置、定位精度與時效、離線世界地圖，以及指南針。執行時不需要網路，飛航模式下也能用。
+
+狀態：原型。以 Android 為目標平台（側載 APK）；iOS 尚未在實機上測試。
+
+介面提供英文、簡體中文和繁體中文。預設跟隨手機的語言，也可以在「設定」中切換。
+
+## 顯示內容
+
+| 項目 | 資料來源 | 說明 |
+|---|---|---|
+| 地速（km/h、kt、mph） | `expo-location` `coords.speed`（m/s） | iOS 在數值無效時回傳 `-1`，顯示為 `—`。 |
+| GPS 高度（ft、m、± 垂直精度） | `coords.altitude` | iOS：平均海平面以上。Android：WGS 84 橢球面以上（可能相差數十公尺）。 |
+| 航跡（真北度數、方位） | `coords.heading` = GPS 對地航向 | 不是機頭朝向。速度低於 1 m/s 時隱藏，因為此時的航向只是雜訊。 |
+| 手機朝向（指南針） | Android：透過本機模組 `modules/heading-sensor` 讀取旋轉向量感測器；iOS：`expo-location` 的 heading。`src/CompassCard.tsx`、`src/heading.ts` | 錶盤上的北針會隨手機轉動；綠色標記是平放手機頂部所指的方向（Android 上也包括直立手機的背面；iOS 使用系統 heading，跟隨頂部邊緣）。有磁偏角（取自 `expo-location`）時顯示真北，否則為磁北。Android 上會顯示感測器自己估計的精度（±°），並在錶盤上標出範圍；磁場強度顯示有干擾時會提出警告。錶盤上也標出 GPS 航跡：在飛機上，金屬和電子裝置會讓磁力計偏轉，所以 GPS 航跡才是可靠的移動方向。 |
+| 位置 | 緯度／經度 | |
+| 狀態、上次定位距今時間、± 精度 | 定位時間戳記 | 30 秒內為綠色；30 秒起為琥珀色「資料過時」；2 分鐘起為紅色「訊號中斷」。過時的數字會變暗。 |
+| 地圖 | `src/FlightMap.tsx`，內建 Protomaps 世界圖磚（縮放 0-7，約 190 MB） | 卡片會跟隨目前位置；點一下開啟全螢幕地圖：可拖曳、雙指縮放、旋轉，縮放範圍 0（全世界）到 10（一座大城市佔滿螢幕），「◎」重新置中。超過縮放 7 時只是放大，不會更詳細。 |
+| 設定（右上角 ⚙） | `src/SettingsScreen.tsx`、`src/settings.tsx`、`src/units.ts` | 語言（系統預設／English／简体中文／繁體中文，見下文）、外觀（系統預設／淺色／深色；地圖會在 Protomaps 淺色與深色樣式間切換）、速度（km/h、kt、mph）、高度（ft、m；客艙高度也使用此單位）、座標（十進位或度分秒）。以 AsyncStorage 儲存在裝置上。 |
+| 本次紀錄 | `src/flight.ts` | 首次定位耗時、定位在 30 秒內的時間佔比、定位次數、最高速度與高度。 |
+| 客艙高度（氣壓計） | `expo-sensors` `Barometer`（hPa）→ ISA 氣壓高度 | 次要資訊並有標示：客艙有加壓，得到的是客艙高度，不是飛機高度。iOS 僅限實機（模擬器沒有）；許多 Android 手機都有。 |
+
+App 啟動前的快取位置若被系統重送，會變暗顯示，也不算作首次定位。定位時效和本次紀錄的時間都以
+單調時鐘上的接收時間計算，因此手機時鐘不準（飛航模式下常見）也不會把即時定位誤判為過時。
+螢幕會保持常亮，因為手機鎖定後前景定位更新就會停止。
+
+## 語言
+
+「設定 → 語言」提供系統預設（預設值）、English、简体中文和繁體中文。系統預設會依序檢查手機的
+偏好語言（`expo-localization`），採用第一個 App 支援的語言：繁體字的中文，或沒有標明簡繁體時
+台灣、香港、澳門的中文（以及粵語），顯示繁體中文；其他中文顯示簡體中文；英文顯示英文。
+都不符合時，App 使用英文。
+
+單位（km/h、kt、ft、m）、方位（N、NE…）、座標和地圖上的地名在所有語言中都維持原樣：內建的
+地圖樣式和字型只支援拉丁字母。字串都在 `src/i18n.ts`；新增語言只需在那裡多加一張字串表。
+
+## 執行
+
+地圖使用 MapLibre 的原生模組，所以 App 無法在 Expo Go 中執行，需要原生建置。支援的目標平台是
+Android（離線地圖資源只打包給 Android）：
+
+```bash
+npm install
+scripts/build-apk.sh                 # 獨立的 release APK，見下文
+npx expo run:android                 # 或在已連接的手機上安裝開發版
+```
+
+在 iOS 上 App 可以建置（`npx expo run:ios`），但尚未在實機上測試，而且地圖資源還沒打包給
+iOS，所以地圖不會顯示圖磚。
+
+## Android APK（獨立版，搭機用）
+
+```bash
+scripts/build-apk.sh
+# -> android/app/build/outputs/apk/release/app-release.apk
+```
+
+這個腳本只在本機執行（不用 EAS）。需要：
+
+- JDK 17：`brew install openjdk@17`。
+- Android SDK，包含 `platform-tools`、`platforms;android-37.0`、`build-tools;37.0.0`、
+  `ndk;27.1.12297006` 和 `cmake;3.22.1`（`brew install --cask android-commandlinetools`，
+  再用 `sdkmanager` 安裝）。
+- 設定 `ANDROID_HOME`，可以放在環境變數或 `scripts/local.env`（從
+  `scripts/local.env.example` 複製）。該檔案也可以指定一個存放 SDK 的磁碟映像檔，腳本會在需要時
+  掛載：適合 SDK 放在 exFAT 外接硬碟的情況，因為 exFAT 沒有 NDK 需要的符號連結和 Unix 權限。
+- 離線地圖：`scripts/fetch-map-data.sh` 會下載一份 Protomaps 世界底圖版本，並把縮放 0-7
+  （約 190 MB）擷取到 `map-data/`；需要時建置腳本會自動執行它。
+
+建置只包含 arm64-v8a，並把記憶體限制在 3 GB 的 Gradle heap 和兩個 worker。APK 使用範本的
+debug keystore 簽署，其金鑰是公開的。側載自己建置的版本沒問題，但這不是商店發布版，用這種方式
+簽署的 APK 不應散布：任何人都能用同一把金鑰簽出一個「更新」。
+
+安裝方式：把 APK 複製到手機上開啟（允許「安裝不明應用程式」），或開啟 USB 偵錯後執行
+`$ANDROID_HOME/platform-tools/adb install -r <apk>`。
+
+## iCloud 與自動產生的資料夾
+
+如果專案放在 iCloud 雲碟同步的資料夾（例如 `~/Documents`）：iCloud 會略過名稱以 `.nosync`
+結尾的項目。因此自動產生的資料夾 `node_modules`、`android`、`ios` 和 `map-data` 都放在
+`*.nosync` 資料夾中，並以原名稱建立指向它的符號連結。`scripts/nosync.sh`（`npm run nosync`）
+負責建立這些資料夾和連結；在 `scripts/local.env` 設定 `NOSYNC=1`，`scripts/build-apk.sh`
+就會在 prebuild 前後執行它。不在 iCloud 同步資料夾裡就不要開啟。
+
+- npm 會把符號連結的 `node_modules` 變回真正的資料夾。每次 `npm install` 或
+  `npx expo install` 之後都要執行 `npm run nosync`。
+- SDK 58 的 prebuild 會清空 `android/`，除非加上 `--no-clean`，清空時也會取代符號連結。
+  `scripts/build-apk.sh` 會傳入 `--no-clean`，並在 prebuild 前後執行 `nosync.sh`。
+- iCloud 可能把同步資料夾中已刪除的檔案還原成 `name 2.ext` 這樣的衝突副本。在這些資料夾移出
+  同步範圍之前，這類副本曾讓建置失敗兩次。
+
+## iOS 獨立版（未測試）
+
+`npx expo run:ios --device --configuration Release` 需要 CocoaPods、在 Xcode 中登入
+Apple ID，以及在 iPhone 上開啟開發者模式。免費 Apple ID 的簽署效期是 7 天。
+
+## 測試
+
+```bash
+npm test            # src/*.test.ts 的單元測試（node --test）
+npm run typecheck
+```
+
+## 檔案結構
+
+- `App.tsx`：唯一的畫面。
+- `src/sensors.ts`：hooks，包括 GPS 監看（BestForNavigation，約 1 Hz）、氣壓計、朝向。
+- `src/flight.ts`、`src/units.ts`、`src/heading.ts`、`src/i18n.ts`：純邏輯，有單元測試：
+  單位換算、原始欄位的有效性、ISA 氣壓高度、本次紀錄統計、指南針計算、介面字串與系統語言判斷。
+- `src/FlightMap.tsx`、`src/CompassCard.tsx`、`src/SettingsScreen.tsx`：各張卡片。
+- `modules/heading-sensor/`：一個小型本機 Expo 模組（Android），讀取旋轉向量感測器及其精度估計。
+- `plugins/withMapAssets.js`、`scripts/`：地圖打包與本機 APK 建置。
+
+## 授權
+
+程式碼：MIT（見 `LICENSE`）。`src/map/` 中自動產生的地圖樣式來自 Protomaps，採 BSD-3-Clause
+授權；地圖資料 © OpenStreetMap contributors，採 ODbL 授權；Noto 字型採 SIL Open Font
+License。詳細內容與完整條款見 `THIRD_PARTY_NOTICES.md`。地圖資料和字型在建置時下載，不包含在
+本 repository 中。

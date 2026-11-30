@@ -41,6 +41,9 @@ Run tests and typecheck before declaring a task done.
   runtime.
 - Keep pure logic in `src/flight.ts`, `src/units.ts`, `src/heading.ts` and `src/i18n.ts`
   (no React/Expo imports) so it stays unit-testable.
+- `README.md` is the source; `README.zh-Hans.md` and `README.zh-Hant.md` are its
+  translations (the one exception to English-only files here). Change all three together,
+  keeping the language links at the top.
 - Every user-visible string goes through `src/i18n.ts` (`useStrings()`), with all three
   languages (en, zh-Hans, zh-Hant) filled in; a test fails if one is missing.
 - Native Android code lives only in the local module `modules/heading-sensor/`; its

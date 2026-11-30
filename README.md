@@ -1,5 +1,7 @@
 # Flight Companion
 
+**English** | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md)
+
 An offline in-flight readout for flights without seatback screens, from the phone's own
 sensors: GPS ground speed, altitude, track and position, fix accuracy and age, an
 offline world map, and a compass. No network is needed at runtime: it works in
