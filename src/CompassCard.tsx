@@ -8,7 +8,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { cardinal } from './flight';
 import { EARTH_FIELD_UT, headingQuality } from './heading';
 import { useHeading } from './sensors';
-import { useTheme, type Palette } from './settings';
+import { useStrings, useTheme, type Palette } from './settings';
 
 const DIAL = 220;
 const R = DIAL / 2;
@@ -19,7 +19,7 @@ const CARDINALS: { label: string; deg: number }[] = [
   { label: 'W', deg: 270 },
 ];
 const TICKS = Array.from({ length: 36 }, (_, i) => i * 10);
-const ACCURACY_TEXT = ['none', 'low', 'medium', 'high'];
+const ACCURACY_LEVELS = ['none', 'low', 'medium', 'high'] as const;
 
 /** Position of a point at `deg` (clockwise from up) on a circle of `radius`. */
 const onCircle = (deg: number, radius: number) => {
@@ -30,6 +30,7 @@ const onCircle = (deg: number, radius: number) => {
 export function CompassCard({ enabled, trackDeg }: { enabled: boolean; trackDeg: number | null }) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { t } = useStrings();
   const h = useHeading(enabled);
   // The ±° estimate is the better signal; without one, fall back to the 0-3 status.
   const lowAccuracy = h.errorDeg === null && h.accuracy !== null && h.accuracy <= 1;
@@ -40,16 +41,17 @@ export function CompassCard({ enabled, trackDeg }: { enabled: boolean; trackDeg:
   const qualityColor = quality === 'good' ? colors.good : quality === 'fair' ? colors.warn : colors.bad;
   // The accuracy marks either side of the top marker, capped so they stay on the upper half.
   const spread = h.errorDeg === null ? null : Math.min(h.errorDeg, 90);
+  const level = ACCURACY_LEVELS[h.accuracy ?? 0];
   const detail =
     h.source === 'compass'
-      ? `calibration ${ACCURACY_TEXT[h.accuracy ?? 0] ?? '—'}`
+      ? t.calibrationDetail(level ? t.calibration[level] : '—')
       : h.fieldUT !== null
-        ? `field ${Math.round(h.fieldUT)} µT`
-        : 'gyro-stabilised';
+        ? t.field(Math.round(h.fieldUT))
+        : t.gyro;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>Phone heading (compass)</Text>
+      <Text style={styles.label}>{t.compassTitle}</Text>
       <View style={styles.center}>
         <View style={styles.dial}>
           {/* Everything bearing-based turns together, opposite to the phone. */}
@@ -118,40 +120,35 @@ export function CompassCard({ enabled, trackDeg }: { enabled: boolean; trackDeg:
         {h.deg === null ? '—' : `${Math.round(h.deg) % 360}° ${cardinal(h.deg)}`}
       </Text>
       <Text style={styles.small}>
-        {h.deg === null
-          ? 'Waiting for the compass…'
-          : `${h.isTrue ? 'True' : 'Magnetic'} north · ${detail}`}
+        {h.deg === null ? t.waitingCompass : `${h.isTrue ? t.trueNorth : t.magneticNorth} · ${detail}`}
       </Text>
       {h.deg !== null && h.errorDeg !== null && (
         <Text style={[styles.accuracy, { color: qualityColor }]} testID="compass-accuracy">
-          ±{Math.round(h.errorDeg)}° · {quality} accuracy
+          {t.accuracy(Math.round(h.errorDeg), quality ?? 'poor')}
         </Text>
       )}
       {(lowAccuracy || disturbed || quality === 'poor') && (
         <Text style={[styles.small, { color: colors.warn }]} testID="compass-warning">
-          {disturbed
-            ? 'Magnetic interference nearby: the heading may be off. Move away from metal and speakers.'
-            : 'Move the phone in a figure 8, away from metal and electronics, to calibrate.'}
+          {disturbed ? t.interference : t.calibrate}
         </Text>
       )}
       <View style={styles.legend}>
         <View style={[styles.legendDot, { backgroundColor: colors.bad }]} />
-        <Text style={styles.small}>North</Text>
+        <Text style={styles.small}>{t.north}</Text>
         <View style={[styles.legendDot, { backgroundColor: colors.warn }]} />
-        <Text style={styles.small}>GPS track{trackDeg === null ? ' (when moving)' : ''}</Text>
+        <Text style={styles.small}>
+          {t.gpsTrack}
+          {trackDeg === null ? t.whenMoving : ''}
+        </Text>
         {spread !== null && (
           <>
             <View style={[styles.legendBar, { backgroundColor: qualityColor }]} />
-            <Text style={styles.small}>Error range</Text>
+            <Text style={styles.small}>{t.errorRange}</Text>
           </>
         )}
       </View>
       <Text style={styles.note}>
-        {Platform.OS === 'android'
-          ? 'Points where the top of a flat phone, or the back of an upright one, faces.'
-          : 'Points where the top of the phone faces.'}{' '}
-        In an aircraft, metal and electronics can deflect the compass; the GPS track is the
-        reliable direction of travel.
+        {Platform.OS === 'android' ? t.compassNoteAndroid : t.compassNoteIos}
       </Text>
     </View>
   );

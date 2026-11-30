@@ -8,7 +8,6 @@ import {
   appendTrail,
   cardinal,
   emptyTrail,
-  formatDuration,
   freshRatio,
   FRESH_FIX_MAX_AGE_MS,
   pressureAltitudeM,
@@ -17,7 +16,8 @@ import {
 import { CompassCard } from './src/CompassCard';
 import { FlightMap } from './src/FlightMap';
 import { GpsState, useBarometer, useGps } from './src/sensors';
-import { SettingsProvider, useSettings, useTheme, type Palette } from './src/settings';
+import { type Strings } from './src/i18n';
+import { SettingsProvider, useSettings, useStrings, useTheme, type Palette } from './src/settings';
 import { SettingsScreen } from './src/SettingsScreen';
 import {
   ALTITUDE_LABEL,
@@ -38,26 +38,26 @@ const fmt = (v: number | null, digits = 0) => {
   return rounded.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
 };
 
-function statusLine(g: GpsState, c: Palette): { text: string; color: string } {
+function statusLine(g: GpsState, c: Palette, t: Strings): { text: string; color: string } {
   const age = g.fixAt === null ? null : g.now - g.fixAt;
   switch (g.status) {
     case 'requesting':
-      return { text: 'Requesting location permission…', color: c.muted };
+      return { text: t.requesting, color: c.muted };
     case 'denied':
-      return { text: 'Location permission denied. Enable it in Settings.', color: c.bad };
+      return { text: t.denied, color: c.bad };
     case 'services-off':
-      return { text: 'Location services are off. Turn them on (airplane mode is fine).', color: c.bad };
+      return { text: t.servicesOff, color: c.bad };
     case 'error':
-      return { text: `GPS error: ${g.error ?? 'unknown'}`, color: c.bad };
+      return { text: t.gpsError(g.error ?? t.unknown), color: c.bad };
     case 'waiting':
       return {
-        text: `${g.cached ? 'Only a cached fix so far. ' : ''}Searching for GPS… ${formatDuration(g.now - g.session.watchStartedAt)}`,
+        text: `${g.cached ? t.cachedOnly : ''}${t.searching(t.duration(g.now - g.session.watchStartedAt))}`,
         color: c.warn,
       };
     case 'tracking':
-      if (age !== null && age >= STALE_RED_MS) return { text: 'GPS lost', color: c.bad };
-      if (age !== null && age >= FRESH_FIX_MAX_AGE_MS) return { text: 'GPS stale', color: c.warn };
-      return { text: 'GPS tracking', color: c.good };
+      if (age !== null && age >= STALE_RED_MS) return { text: t.gpsLost, color: c.bad };
+      if (age !== null && age >= FRESH_FIX_MAX_AGE_MS) return { text: t.gpsStale, color: c.warn };
+      return { text: t.gpsTracking, color: c.good };
   }
 }
 
@@ -80,13 +80,15 @@ function FlightScreen() {
   useKeepAwake(); // watchPositionAsync stops when the screen locks
   const { settings } = useSettings();
   const { scheme, colors } = useTheme();
+  const { t } = useStrings();
   const styles = useStyles();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const gps = useGps();
   const baro = useBarometer();
   const r = gps.readout;
   const s = gps.session;
-  const status = statusLine(gps, colors);
+  const status = statusLine(gps, colors, t);
+  const duration = t.duration;
   const age = gps.fixAt === null ? null : gps.now - gps.fixAt;
   const ratio = freshRatio(s);
   const cabinM = baro.pressureHPa === null ? null : pressureAltitudeM(baro.pressureHPa);
@@ -128,7 +130,7 @@ function FlightScreen() {
             style={styles.gear}
             onPress={() => setSettingsOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="Settings"
+            accessibilityLabel={t.settings}
             testID="open-settings"
             hitSlop={8}
           >
@@ -136,7 +138,7 @@ function FlightScreen() {
           </Pressable>
         </View>
         <Text style={styles.small}>
-          Last fix {age === null ? DASH : `${formatDuration(age)} ago`}
+          {t.lastFix(age === null ? DASH : t.ago(duration(age)))}
           {'   '}±{fmt(r?.accuracyM ?? null)} m
         </Text>
 
@@ -149,7 +151,7 @@ function FlightScreen() {
         />
 
         <Big
-          label="Ground speed"
+          label={t.groundSpeed}
           value={fmt(convertSpeed(speedMs, su))}
           unit={SPEED_LABEL[su]}
           sub={otherSpeedUnits(su).map((u) => speed(speedMs, u)).join('   ')}
@@ -158,7 +160,7 @@ function FlightScreen() {
         />
 
         <Big
-          label="GPS altitude"
+          label={t.gpsAltitude}
           value={fmt(convertAltitude(altM, au))}
           unit={ALTITUDE_LABEL[au]}
           sub={`${alt(altM, otherAltitudeUnit(au))}   ±${alt(r?.altitudeAccuracyM ?? null)}`}
@@ -167,10 +169,10 @@ function FlightScreen() {
         />
 
         <Big
-          label="Track (GPS course, true)"
+          label={t.track}
           value={r?.trackDeg == null ? DASH : `${Math.round(r.trackDeg) % 360}°`}
           unit={r?.trackDeg == null ? '' : cardinal(r.trackDeg)}
-          sub="Direction of travel over the ground"
+          sub={t.trackSub}
           testID="track"
           stale={stale}
         />
@@ -180,37 +182,33 @@ function FlightScreen() {
           trackDeg={stale ? null : (r?.trackDeg ?? null)}
         />
 
-        <Card label="Position">
+        <Card label={t.position}>
           <Text style={[styles.mono, stale && styles.stale]}>
             {r ? formatCoords(r.latitude, r.longitude, settings.coordFormat) : DASH}
           </Text>
         </Card>
 
-        <Card label="This session">
-          <Row k="Time to first fix" v={s.firstFixAt === null ? DASH : formatDuration(s.firstFixAt - s.watchStartedAt)} />
-          <Row k="Fresh fix (< 30 s)" v={ratio === null ? DASH : `${fmt(ratio * 100)} %`} />
-          <Row k="Fixes received" v={String(s.fixCount)} />
-          <Row k="Max ground speed" v={speed(s.maxSpeedMs)} />
-          <Row k="Max GPS altitude" v={alt(s.maxAltitudeM)} />
+        <Card label={t.session}>
+          <Row k={t.timeToFirstFix} v={s.firstFixAt === null ? DASH : duration(s.firstFixAt - s.watchStartedAt)} />
+          <Row k={t.freshFix} v={ratio === null ? DASH : `${fmt(ratio * 100)} %`} />
+          <Row k={t.fixesReceived} v={String(s.fixCount)} />
+          <Row k={t.maxSpeed} v={speed(s.maxSpeedMs)} />
+          <Row k={t.maxAltitude} v={alt(s.maxAltitudeM)} />
         </Card>
 
-        <Card label="Cabin altitude (barometer)">
+        <Card label={t.cabin}>
           {baro.available === false ? (
-            <Text style={styles.small}>No barometer on this device.</Text>
+            <Text style={styles.small}>{t.noBarometer}</Text>
           ) : (
             <>
-              <Row k="Cabin pressure" v={`${fmt(baro.pressureHPa, 1)} hPa`} />
-              <Row k="Cabin altitude (ISA)" v={alt(cabinM)} />
+              <Row k={t.cabinPressure} v={`${fmt(baro.pressureHPa, 1)} hPa`} />
+              <Row k={t.cabinAltitude} v={alt(cabinM)} />
             </>
           )}
-          <Text style={styles.note}>
-            The cabin is pressurised, so this is the cabin&apos;s pressure altitude, not the aircraft&apos;s.
-          </Text>
+          <Text style={styles.note}>{t.cabinNote}</Text>
         </Card>
 
-        <Text style={styles.note}>
-          Works offline from the phone&apos;s GPS. Sit by a window, keep the app open; the screen stays on.
-        </Text>
+        <Text style={styles.note}>{t.offlineNote}</Text>
       </ScrollView>
       <SettingsScreen visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </SafeAreaView>

@@ -7,6 +7,9 @@ airplane mode.
 
 Status: prototype. Android is the target (sideloaded APK); iOS is untested on a device.
 
+The interface is in English, Simplified Chinese (简体中文) and Traditional Chinese
+(繁體中文). By default it follows the phone's language; it can be changed in Settings.
+
 ## What it shows
 
 | Readout | Source | Notes |
@@ -18,7 +21,7 @@ Status: prototype. Android is the target (sideloaded APK); iOS is untested on a 
 | Position | lat/lon | |
 | Status, last-fix age, ± accuracy | fix timestamp | Green under 30 s, amber "stale" from 30 s, red "lost" from 2 min. Stale numbers are dimmed. |
 | Map | `src/FlightMap.tsx`, bundled Protomaps world tiles (zoom 0-7, ~190 MB) | The card follows the position; tap it for a full-screen map: drag, pinch, rotate, zoom 0 (whole world) to 10 (a big city fills the screen), "◎" re-centres. Beyond zoom 7 the data is enlarged, not more detailed. |
-| Settings (⚙ top right) | `src/SettingsScreen.tsx`, `src/settings.tsx`, `src/units.ts` | Appearance (System / Light / Dark; the map switches between the Protomaps light and dark styles), speed (km/h, kt, mph), altitude (ft, m; also for the cabin altitude), coordinates (decimal or deg/min/sec). Saved on the device with AsyncStorage. |
+| Settings (⚙ top right) | `src/SettingsScreen.tsx`, `src/settings.tsx`, `src/units.ts` | Language (System / English / 简体中文 / 繁體中文, see below), appearance (System / Light / Dark; the map switches between the Protomaps light and dark styles), speed (km/h, kt, mph), altitude (ft, m; also for the cabin altitude), coordinates (decimal or deg/min/sec). Saved on the device with AsyncStorage. |
 | This session | `src/flight.ts` | Time to first fix, share of time with a fix under 30 s old, fix count, max speed and altitude. |
 | Cabin altitude (barometer) | `expo-sensors` `Barometer` (hPa) → ISA pressure altitude | Secondary and labelled: a pressurised cabin gives cabin altitude, not aircraft altitude. iOS devices only (not the simulator); many Android phones. |
 
@@ -27,6 +30,19 @@ counted as the first fix. Fix ages and session times use the receipt time on a m
 clock, so a phone clock that is off (common in airplane mode) does not mark live fixes
 stale. The screen is kept awake, because foreground location
 updates stop when the phone locks.
+
+## Language
+
+Settings → Language offers System (the default), English, 简体中文 and 繁體中文.
+System goes through the phone's preferred languages in order (`expo-localization`) and
+takes the first one the app has: Chinese in Traditional script, or without a script from
+Taiwan, Hong Kong or Macau (and Cantonese), shows 繁體中文; other Chinese shows 简体中文;
+English shows English. With none of these, the app is in English.
+
+Units (km/h, kt, ft, m), compass points (N, NE, …), coordinates and the map's place
+names stay as they are in every language: the bundled map style and fonts are Latin
+only. The strings live in `src/i18n.ts`; adding a language means adding one more table
+there.
 
 ## Run
 
@@ -106,9 +122,9 @@ npm run typecheck
 
 - `App.tsx` — the single screen.
 - `src/sensors.ts` — hooks: GPS watch (BestForNavigation, ~1 Hz), barometer, heading.
-- `src/flight.ts`, `src/units.ts`, `src/heading.ts` — pure, unit-tested logic: unit
-  conversion, validity of raw fields, ISA pressure altitude, session statistics, compass
-  maths.
+- `src/flight.ts`, `src/units.ts`, `src/heading.ts`, `src/i18n.ts` — pure, unit-tested
+  logic: unit conversion, validity of raw fields, ISA pressure altitude, session
+  statistics, compass maths, UI strings and the system-language choice.
 - `src/FlightMap.tsx`, `src/CompassCard.tsx`, `src/SettingsScreen.tsx` — the cards.
 - `modules/heading-sensor/` — a small local Expo module (Android) for the rotation-vector
   sensor and its accuracy estimate.

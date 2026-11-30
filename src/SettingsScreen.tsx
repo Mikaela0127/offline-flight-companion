@@ -1,57 +1,70 @@
-// Settings: theme and display units. Changes apply immediately and are saved.
+// Settings: language, theme and display units. Changes apply immediately and are saved.
 import { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useSettings, useTheme, type Palette, type Settings } from './settings';
+import { LANG_NAMES, type Strings } from './i18n';
+import { useSettings, useStrings, useTheme, type Palette, type Settings } from './settings';
 
 interface Option<T> {
   value: T;
   label: string;
 }
 
-const SECTIONS: {
-  [K in keyof Settings]: { title: string; note?: string; options: Option<Settings[K]>[] };
-} = {
-  theme: {
-    title: 'Appearance',
-    note: 'System follows the phone’s light/dark setting. The map changes with it.',
+type Sections = { [K in keyof Settings]: { title: string; note?: string; options: Option<Settings[K]>[] } };
+
+const sections = (t: Strings): Sections => ({
+  language: {
+    title: t.language,
+    note: t.languageNote,
     options: [
-      { value: 'system', label: 'System' },
-      { value: 'light', label: 'Light' },
-      { value: 'dark', label: 'Dark' },
+      { value: 'system', label: t.system },
+      { value: 'en', label: LANG_NAMES.en },
+      { value: 'zh-Hans', label: LANG_NAMES['zh-Hans'] },
+      { value: 'zh-Hant', label: LANG_NAMES['zh-Hant'] },
+    ],
+  },
+  theme: {
+    title: t.appearance,
+    note: t.appearanceNote,
+    options: [
+      { value: 'system', label: t.system },
+      { value: 'light', label: t.light },
+      { value: 'dark', label: t.dark },
     ],
   },
   speedUnit: {
-    title: 'Speed',
+    title: t.speed,
     options: [
       { value: 'kmh', label: 'km/h' },
-      { value: 'kt', label: 'knots' },
+      { value: 'kt', label: t.knots },
       { value: 'mph', label: 'mph' },
     ],
   },
   altitudeUnit: {
-    title: 'Altitude',
-    note: 'Also used for the cabin altitude.',
+    title: t.altitude,
+    note: t.altitudeNote,
     options: [
-      { value: 'ft', label: 'feet' },
-      { value: 'm', label: 'metres' },
+      { value: 'ft', label: t.feet },
+      { value: 'm', label: t.metres },
     ],
   },
   coordFormat: {
-    title: 'Coordinates',
+    title: t.coordinates,
     options: [
       { value: 'decimal', label: '25.0797°' },
       { value: 'dms', label: '25°04′47″' },
     ],
   },
-};
+});
 
-const ORDER: (keyof Settings)[] = ['theme', 'speedUnit', 'altitudeUnit', 'coordFormat'];
+const ORDER: (keyof Settings)[] = ['language', 'theme', 'speedUnit', 'altitudeUnit', 'coordFormat'];
 
 export function SettingsScreen({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { settings, update } = useSettings();
   const { colors } = useTheme();
+  const { t } = useStrings();
+  const SECTIONS = useMemo(() => sections(t), [t]);
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -59,9 +72,9 @@ export function SettingsScreen({ visible, onClose }: { visible: boolean; onClose
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom }]}>
         <View style={styles.header}>
-          <Text style={styles.title}>Settings</Text>
+          <Text style={styles.title}>{t.settings}</Text>
           <Pressable onPress={onClose} style={styles.done} accessibilityRole="button" testID="close-settings">
-            <Text style={styles.doneText}>Done</Text>
+            <Text style={styles.doneText}>{t.done}</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.content}>
@@ -82,7 +95,13 @@ export function SettingsScreen({ visible, onClose }: { visible: boolean; onClose
                         accessibilityState={{ selected }}
                         testID={`setting-${key}-${o.value}`}
                       >
-                        <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{o.label}</Text>
+                        <Text
+                          style={[styles.optionText, selected && styles.optionTextSelected]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                        >
+                          {o.label}
+                        </Text>
                       </Pressable>
                     );
                   })}
@@ -91,11 +110,7 @@ export function SettingsScreen({ visible, onClose }: { visible: boolean; onClose
               </View>
             );
           })}
-          <Text style={styles.footer}>
-            Map data © OpenStreetMap contributors, available under the Open Database License
-            (openstreetmap.org/copyright). Map tiles and styles: Protomaps (BSD-3-Clause; design
-            CC0). Fonts: Noto Sans (SIL Open Font License 1.1).
-          </Text>
+          <Text style={styles.footer}>{t.credits}</Text>
         </ScrollView>
       </View>
     </Modal>
@@ -127,7 +142,7 @@ const makeStyles = (c: Palette) =>
       padding: 4,
       gap: 4,
     },
-    option: { flex: 1, paddingVertical: 12, borderRadius: 9, alignItems: 'center' },
+    option: { flex: 1, paddingVertical: 12, paddingHorizontal: 2, borderRadius: 9, alignItems: 'center' },
     optionSelected: { backgroundColor: c.good },
     optionText: { color: c.text, fontSize: 15, fontWeight: '500' },
     optionTextSelected: { color: c.onAccent, fontWeight: '700' },

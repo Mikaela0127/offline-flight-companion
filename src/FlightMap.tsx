@@ -22,7 +22,7 @@ import {
 import darkStyle from './map/style-dark.json';
 import lightStyle from './map/style-light.json';
 import { trailSegments, type Trail } from './flight';
-import { useTheme, type Palette } from './settings';
+import { useStrings, useTheme, type Palette } from './settings';
 
 const MAP_STYLES: Record<'light' | 'dark', StyleSpecification> = {
   dark: darkStyle as unknown as StyleSpecification,
@@ -111,6 +111,7 @@ export function FlightMap(props: Props) {
   // One array per position, not per render, so the card camera only moves with the fix.
   const center = useMemo(() => (position ? toLngLat(position) : NO_FIX_CENTER), [position]);
   const { scheme, colors } = useTheme();
+  const { t } = useStrings();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   return (
@@ -137,7 +138,7 @@ export function FlightMap(props: Props) {
       </Map>
       {!position && (
         <View style={styles.overlay} pointerEvents="none">
-          <Text style={styles.overlayText}>Waiting for GPS</Text>
+          <Text style={styles.overlayText}>{t.waitingGps}</Text>
         </View>
       )}
       {/* Transparent layer on top of the map so a tap anywhere opens the full map. */}
@@ -145,11 +146,11 @@ export function FlightMap(props: Props) {
         style={StyleSheet.absoluteFill}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="Open full-screen map"
+        accessibilityLabel={t.openMap}
         testID="open-map"
       />
       <Text style={styles.expandHint} pointerEvents="none">
-        ⤢ Tap to expand
+        {t.tapToExpand}
       </Text>
       <Text style={styles.attribution} pointerEvents="none">
         Protomaps © OpenStreetMap contributors
@@ -165,6 +166,7 @@ function FullScreenMap(props: Props & { onClose: () => void }) {
   const { position, onClose, speedText, altitudeText } = props;
   const insets = useSafeAreaInsets();
   const { scheme, colors } = useTheme();
+  const { t } = useStrings();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const camera = useRef<CameraRef>(null);
   const [follow, setFollow] = useState(true);
@@ -216,7 +218,7 @@ function FullScreenMap(props: Props & { onClose: () => void }) {
         </Map>
 
         <View style={[styles.topBar, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-          <Pressable style={styles.button} onPress={onClose} accessibilityLabel="Close map" testID="close-map">
+          <Pressable style={styles.button} onPress={onClose} accessibilityLabel={t.closeMap} testID="close-map">
             <Text style={styles.buttonText}>✕</Text>
           </Pressable>
           <View style={styles.hud} pointerEvents="none">
@@ -226,10 +228,10 @@ function FullScreenMap(props: Props & { onClose: () => void }) {
         </View>
 
         <View style={[styles.sideBar, { bottom: insets.bottom + 48 }]} pointerEvents="box-none">
-          <Pressable style={styles.button} onPress={() => zoomBy(1)} accessibilityLabel="Zoom in">
+          <Pressable style={styles.button} onPress={() => zoomBy(1)} accessibilityLabel={t.zoomIn}>
             <Text style={styles.buttonText}>+</Text>
           </Pressable>
-          <Pressable style={styles.button} onPress={() => zoomBy(-1)} accessibilityLabel="Zoom out">
+          <Pressable style={styles.button} onPress={() => zoomBy(-1)} accessibilityLabel={t.zoomOut}>
             <Text style={styles.buttonText}>−</Text>
           </Pressable>
           <Pressable
@@ -238,7 +240,7 @@ function FullScreenMap(props: Props & { onClose: () => void }) {
               setFollow(false);
               camera.current?.zoomTo(MAP_MIN_ZOOM, { duration: 600 });
             }}
-            accessibilityLabel="Show the whole world"
+            accessibilityLabel={t.wholeWorld}
           >
             <Text style={styles.buttonText}>🌐</Text>
           </Pressable>
@@ -250,7 +252,7 @@ function FullScreenMap(props: Props & { onClose: () => void }) {
               if (position) camera.current?.easeTo({ center: toLngLat(position), duration: 600 });
             }}
             disabled={!position}
-            accessibilityLabel="Center on my position"
+            accessibilityLabel={t.centerOnMe}
             testID="center-map"
           >
             <Text style={styles.buttonText}>◎</Text>
@@ -258,7 +260,7 @@ function FullScreenMap(props: Props & { onClose: () => void }) {
         </View>
 
         <Text style={[styles.attribution, { bottom: insets.bottom + 8, right: 8 }]} pointerEvents="none">
-          Protomaps © OpenStreetMap contributors · zoom {zoom.toFixed(1)}
+          Protomaps © OpenStreetMap contributors · {t.zoom} {zoom.toFixed(1)}
         </Text>
     </View>
   );

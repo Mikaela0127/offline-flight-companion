@@ -39,7 +39,9 @@ Run tests and typecheck before declaring a task done.
   Configure native behaviour in `app.json` and config plugins, never by hand.
 - The app must keep working with no network. Do not add anything that needs one at
   runtime.
-- Keep pure logic in `src/flight.ts`, `src/units.ts` and `src/heading.ts` (no React/Expo
-  imports) so it stays unit-testable.
+- Keep pure logic in `src/flight.ts`, `src/units.ts`, `src/heading.ts` and `src/i18n.ts`
+  (no React/Expo imports) so it stays unit-testable.
+- Every user-visible string goes through `src/i18n.ts` (`useStrings()`), with all three
+  languages (en, zh-Hans, zh-Hant) filled in; a test fails if one is missing.
 - Native Android code lives only in the local module `modules/heading-sensor/`; its
   Gradle output goes to `android/build/`, outside the synced source tree.

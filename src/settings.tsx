@@ -1,13 +1,16 @@
-// User settings (theme and display units), persisted on the device with AsyncStorage.
+// User settings (language, theme and display units), persisted on the device with AsyncStorage.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useLocales } from 'expo-localization';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { LANG_PREFS, pickLang, STRINGS, type Lang, type LangPref, type Strings } from './i18n';
 import { ALTITUDE_UNITS, SPEED_UNITS, type AltitudeUnit, type CoordFormat, type SpeedUnit } from './units';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
 export interface Settings {
+  language: LangPref;
   theme: ThemePref;
   speedUnit: SpeedUnit;
   altitudeUnit: AltitudeUnit;
@@ -15,6 +18,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  language: 'system',
   theme: 'system',
   speedUnit: 'kmh',
   altitudeUnit: 'ft',
@@ -29,6 +33,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const pick = <T,>(v: unknown, allowed: readonly T[], fallback: T): T =>
     allowed.includes(v as T) ? (v as T) : fallback;
   return {
+    language: pick(r.language, LANG_PREFS, DEFAULT_SETTINGS.language),
     theme: pick(r.theme, ['system', 'light', 'dark'] as const, DEFAULT_SETTINGS.theme),
     speedUnit: pick(r.speedUnit, SPEED_UNITS, DEFAULT_SETTINGS.speedUnit),
     altitudeUnit: pick(r.altitudeUnit, ALTITUDE_UNITS, DEFAULT_SETTINGS.altitudeUnit),
@@ -39,9 +44,11 @@ export function sanitizeSettings(raw: unknown): Settings {
 interface SettingsContextValue {
   settings: Settings;
   update: (patch: Partial<Settings>) => void;
+  /** The UI language in effect: the choice, or the phone's languages when "system". */
+  lang: Lang;
 }
 
-const SettingsContext = createContext<SettingsContextValue>({ settings: DEFAULT_SETTINGS, update: () => {} });
+const SettingsContext = createContext<SettingsContextValue>({ settings: DEFAULT_SETTINGS, update: () => {}, lang: 'en' });
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -79,7 +86,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
   }, []);
 
-  const value = useMemo(() => ({ settings, update }), [settings, update]);
+  // Read the phone's languages once here, not in every component that shows text.
+  const locales = useLocales();
+  const lang = pickLang(settings.language, locales);
+  const value = useMemo(() => ({ settings, update, lang }), [settings, update, lang]);
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 
@@ -133,6 +143,12 @@ export const PALETTES: Record<'light' | 'dark', Palette> = {
     onAccent: '#ffffff',
   },
 };
+
+/** The active UI language and its strings: the user's choice, or the phone's languages when "system". */
+export function useStrings(): { lang: Lang; t: Strings } {
+  const { lang } = useSettings();
+  return { lang, t: STRINGS[lang] };
+}
 
 /** The active scheme: the user's choice, or the phone's setting when "system". */
 export function useTheme(): { scheme: 'light' | 'dark'; colors: Palette } {
