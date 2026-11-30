@@ -145,7 +145,8 @@ Drive, as `build-apk.sh` does.
 In the Simulator, set a position or a route under Features → Location. The Simulator
 has no barometer, so the cabin altitude card says so.
 
-A Simulator build does not run on an iPhone. Installing on a real iPhone needs the app
+The app needs iOS 17 or later (`ios.deploymentTarget` in `app.json`). A Simulator build
+does not run on an iPhone. Installing on a real iPhone needs the app
 signed with your own Apple account (for example `npx expo run:ios --device` with an Apple
 ID in Xcode and Developer Mode on the phone); this project does not cover that, and it is
 untested.

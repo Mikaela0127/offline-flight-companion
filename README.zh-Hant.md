@@ -92,7 +92,7 @@ xcrun simctl launch booted local.personal.flightcompanion
 
 在模擬器中，可以從「Features → Location」設定位置或路線。模擬器沒有氣壓計，所以客艙高度卡片會顯示沒有氣壓計。
 
-模擬器版本不能在 iPhone 上執行。要安裝到真正的 iPhone，需要用你自己的 Apple 帳號簽署（例如在 Xcode 中登入 Apple ID、在手機上開啟開發者模式後執行 `npx expo run:ios --device`）；本專案不涵蓋這部分，也未經測試。
+App 需要 iOS 17 或更新版本（`app.json` 中的 `ios.deploymentTarget`）。模擬器版本不能在 iPhone 上執行。要安裝到真正的 iPhone，需要用你自己的 Apple 帳號簽署（例如在 Xcode 中登入 Apple ID、在手機上開啟開發者模式後執行 `npx expo run:ios --device`）；本專案不涵蓋這部分，也未經測試。
 
 ## 測試
 

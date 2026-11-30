@@ -9,7 +9,8 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "local.personal.flightcompanion",
-      "buildNumber": "1"
+      "buildNumber": "1",
+      "deploymentTarget": "17.0"
     },
     "android": {
       "package": "local.personal.flightcompanion",
