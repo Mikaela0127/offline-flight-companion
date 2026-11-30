@@ -1,5 +1,10 @@
-// Offline moving map: Protomaps world basemap (data to zoom 7) bundled in the APK,
+// Offline moving map: Protomaps world basemap (data to zoom 7) bundled in the app,
 // the current position and the breadcrumb trail.
+//
+// The styles load tiles, glyphs and sprites through asset://map/... URLs (tiles as
+// pmtiles://asset://map/world.pmtiles), the same on both platforms: MapLibre Native
+// reads Android's APK assets and, on iOS, the app bundle's resource folder, where
+// plugins/withMapAssets.js puts map-data/ as map/.
 //
 // - FlightMap: the small card on the main screen. No gestures; tap it to open
 //   the full-screen map.

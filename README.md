@@ -7,7 +7,9 @@ sensors: GPS ground speed, altitude, track and position, fix accuracy and age, a
 offline world map, and a compass. No network is needed at runtime: it works in
 airplane mode.
 
-Status: prototype. Android is the target (sideloaded APK); iOS is untested on a device.
+Status: prototype. Android is the target (sideloaded APK). iOS builds for the iOS
+Simulator, unsigned (see [iOS](#ios-simulator-build-unsigned)); it is untested on an
+iPhone.
 
 The interface is in English, Simplified Chinese (简体中文) and Traditional Chinese
 (繁體中文). By default it follows the phone's language; it can be changed in Settings.
@@ -63,17 +65,17 @@ there.
 ## Run
 
 The map uses MapLibre's native module, so the app does not run in Expo Go; it needs a
-native build. Android is the supported target (the offline map assets are bundled for
-Android only):
+native build. Android is the supported target; iOS runs in the iOS Simulator:
 
 ```bash
 npm install
 scripts/build-apk.sh                 # standalone release APK, see below
 npx expo run:android                 # or a development build on a connected phone
+scripts/build-ios.sh                 # unsigned iOS Simulator release build, see below
+npx expo run:ios                     # or a development build in the iOS Simulator
 ```
 
-On iOS the app builds (`npx expo run:ios`) but is untested on a device, and the map
-shows no tiles because the map assets are not yet bundled for iOS.
+Both platforms bundle the same offline map (`plugins/withMapAssets.js`).
 
 ## Android APK (standalone, for the flight)
 
@@ -114,10 +116,39 @@ To install it, either copy the APK to the phone and open it (allow "install unkn
 apps"), or enable USB debugging and run
 `$ANDROID_HOME/platform-tools/adb install -r <apk>`.
 
-## iOS standalone (untested)
+## iOS (Simulator build, unsigned)
 
-`npx expo run:ios --device --configuration Release` needs CocoaPods, an Apple ID in
-Xcode and Developer Mode on the iPhone. A free Apple ID's signature lasts 7 days.
+```bash
+scripts/build-ios.sh
+# -> ios/build/Build/Products/Release-iphonesimulator/FlightCompanion.app
+xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/FlightCompanion.app
+xcrun simctl launch booted local.personal.flightcompanion
+```
+
+The script is local only (no EAS) and builds a Release app for the iOS Simulator with
+code signing turned off: no Apple ID, team, certificate or provisioning profile. It
+expects:
+
+- Xcode with an iOS Simulator runtime, and a Simulator booted for the install step
+  (`open -a Simulator`).
+- CocoaPods: `brew install cocoapods`. The script runs `pod install` with a UTF-8
+  locale; the first run downloads the CocoaPods specs and MapLibre's Swift package.
+- The offline map in `map-data/`, as for Android (the script runs
+  `scripts/fetch-map-data.sh` if needed). It is copied into the app as `map/`, so the
+  app is about as large as the APK.
+
+It runs `expo prebuild` for iOS, `pod install` and `xcodebuild`, and builds only this
+Mac's architecture (set `IOS_SIM_ARCHS="arm64 x86_64"` for both). With `NOSYNC=1` (in
+the environment or `scripts/local.env`) it keeps generated folders out of iCloud
+Drive, as `build-apk.sh` does.
+
+In the Simulator, set a position or a route under Features → Location. The Simulator
+has no barometer, so the cabin altitude card says so.
+
+A Simulator build does not run on an iPhone. Installing on a real iPhone needs the app
+signed with your own Apple account (for example `npx expo run:ios --device` with an Apple
+ID in Xcode and Developer Mode on the phone); this project does not cover that, and it is
+untested.
 
 ## Test
 
@@ -136,7 +167,8 @@ npm run typecheck
 - `src/FlightMap.tsx`, `src/CompassCard.tsx`, `src/SettingsScreen.tsx` — the cards.
 - `modules/heading-sensor/` — a small local Expo module (Android) for the rotation-vector
   sensor and its accuracy estimate.
-- `plugins/withMapAssets.js`, `scripts/` — map bundling and the local APK build.
+- `plugins/withMapAssets.js`, `scripts/` — map bundling (Android and iOS), the local APK
+  build and the iOS Simulator build.
 
 ## Licence
 
