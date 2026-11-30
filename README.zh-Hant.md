@@ -25,7 +25,7 @@
 | 地速（km/h、kt、mph） | `expo-location` `coords.speed`（m/s） | iOS 在數值無效時回傳 `-1`，顯示為 `—`。 |
 | GPS 高度（ft、m、± 垂直精度） | `coords.altitude` | iOS：平均海平面以上。Android：WGS 84 橢球面以上（可能相差數十公尺）。 |
 | 航跡（真北度數、方位） | `coords.heading` = GPS 對地航向 | 不是機頭朝向。速度低於 1 m/s 時隱藏，因為此時的航向只是雜訊。 |
-| 手機朝向（指南針） | Android：透過本機模組 `modules/heading-sensor` 讀取旋轉向量感測器；iOS：`expo-location` 的 heading。`src/CompassCard.tsx`、`src/heading.ts` | 錶盤上的北針會隨手機轉動；綠色標記是平放手機頂部所指的方向（Android 上也包括直立手機的背面；iOS 使用系統 heading，跟隨頂部邊緣）。有磁偏角（取自 `expo-location`）時顯示真北，否則為磁北。Android 上會顯示感測器自己估計的精度（±°），並在錶盤上標出範圍；磁場強度顯示有干擾時會提出警告。錶盤上也標出 GPS 航跡：在飛機上，金屬和電子裝置會讓磁力計偏轉，所以 GPS 航跡才是可靠的移動方向。 |
+| 手機朝向（指南針） | 本機模組 `modules/heading-sensor`：Android 讀取旋轉向量感測器，iOS 讀取 CoreMotion 的裝置動態資料。沒有該模組時（在它之前做的建置，或 iOS 模擬器）使用 `expo-location` 的 heading。`src/CompassCard.tsx`、`src/heading.ts` | 錶盤上的北針會隨手機轉動；綠色標記是平放手機頂部、或直立手機背面所指的方向（iOS 上的 `expo-location` 備援只跟隨頂部邊緣）。有磁偏角（取自 `expo-location`）時顯示真北，否則為磁北。會顯示平台自己估計的精度（±°；iOS 上為 CLHeading 的估計），並在錶盤上標出範圍。Android 上磁場強度顯示有干擾時還會提出警告。錶盤上也標出 GPS 航跡：在飛機上，金屬和電子裝置會讓磁力計偏轉，所以 GPS 航跡才是可靠的移動方向。 |
 | 位置 | 緯度／經度 | |
 | 狀態、上次定位距今時間、± 精度 | 定位時間戳記 | 30 秒內為綠色；30 秒起為琥珀色「資料過時」；2 分鐘起為紅色「訊號中斷」。過時的數字會變暗。 |
 | 地圖 | `src/FlightMap.tsx`，內建 Protomaps 世界圖磚（縮放 0-7，約 190 MB） | 卡片會跟隨目前位置；點一下開啟全螢幕地圖：可拖曳、雙指縮放、旋轉，縮放範圍 0（全世界）到 10（一座大城市佔滿螢幕），「◎」重新置中。超過縮放 7 時只是放大，不會更詳細。 |
@@ -107,7 +107,7 @@ npm run typecheck
 - `src/sensors.ts`：hooks，包括 GPS 監看（BestForNavigation，約 1 Hz）、氣壓計、朝向。
 - `src/flight.ts`、`src/units.ts`、`src/heading.ts`、`src/i18n.ts`：純邏輯，有單元測試：單位換算、原始欄位的有效性、ISA 氣壓高度、本次紀錄統計、指南針計算、介面字串與系統語言判斷。
 - `src/FlightMap.tsx`、`src/CompassCard.tsx`、`src/SettingsScreen.tsx`：各張卡片。
-- `modules/heading-sensor/`：一個小型本機 Expo 模組（Android），讀取旋轉向量感測器及其精度估計。
+- `modules/heading-sensor/`：一個小型本機 Expo 模組，提供融合後的朝向及其精度估計：Android 上讀取旋轉向量感測器，iOS 上讀取 CoreMotion。
 - `plugins/withMapAssets.js`、`scripts/`：地圖打包（Android 與 iOS）、本機 APK 建置與 iOS 模擬器建置。
 
 ## 授權

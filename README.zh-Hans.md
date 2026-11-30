@@ -25,7 +25,7 @@
 | 地速（km/h、kt、mph） | `expo-location` `coords.speed`（m/s） | iOS 在数值无效时返回 `-1`，显示为 `—`。 |
 | GPS 高度（ft、m、± 垂直精度） | `coords.altitude` | iOS：平均海平面以上。Android：WGS 84 椭球面以上（可能相差几十米）。 |
 | 航迹（真北度数、方位） | `coords.heading` = GPS 对地航向 | 不是机头朝向。速度低于 1 m/s 时隐藏，因为此时的航向只是噪声。 |
-| 手机朝向（指南针） | Android：通过本地模块 `modules/heading-sensor` 读取旋转矢量传感器；iOS：`expo-location` 的 heading。`src/CompassCard.tsx`、`src/heading.ts` | 表盘上的北针随手机转动；绿色标记是平放手机顶部所指的方向（Android 上也包括竖起手机的背面；iOS 使用系统 heading，跟随顶部边缘）。有磁偏角（来自 `expo-location`）时显示真北，否则为磁北。Android 上会显示传感器自身估计的精度（±°），并在表盘上标出范围；磁场强度显示有干扰时会发出警告。表盘上也标出 GPS 航迹：在飞机上，金属和电子设备会使磁力计偏转，所以 GPS 航迹才是可靠的移动方向。 |
+| 手机朝向（指南针） | 本地模块 `modules/heading-sensor`：Android 读取旋转矢量传感器，iOS 读取 CoreMotion 的设备运动数据。没有该模块时（在它之前做的构建，或 iOS 模拟器）使用 `expo-location` 的 heading。`src/CompassCard.tsx`、`src/heading.ts` | 表盘上的北针随手机转动；绿色标记是平放手机顶部、或竖起手机背面所指的方向（iOS 上的 `expo-location` 后备只跟随顶部边缘）。有磁偏角（来自 `expo-location`）时显示真北，否则为磁北。会显示平台自身估计的精度（±°；iOS 上为 CLHeading 的估计），并在表盘上标出范围。Android 上磁场强度显示有干扰时还会发出警告。表盘上也标出 GPS 航迹：在飞机上，金属和电子设备会使磁力计偏转，所以 GPS 航迹才是可靠的移动方向。 |
 | 位置 | 纬度／经度 | |
 | 状态、上次定位距今时间、± 精度 | 定位时间戳 | 30 秒内为绿色；30 秒起为琥珀色“数据过时”；2 分钟起为红色“信号丢失”。过时的数字会变暗。 |
 | 地图 | `src/FlightMap.tsx`，内置 Protomaps 世界地图瓦片（缩放 0-7，约 190 MB） | 卡片跟随当前位置；点按打开全屏地图：可拖动、双指缩放、旋转，缩放范围 0（全世界）到 10（一座大城市占满屏幕），“◎”重新居中。超过缩放 7 时只是放大，不会更详细。 |
@@ -107,7 +107,7 @@ npm run typecheck
 - `src/sensors.ts`：hooks，包括 GPS 监听（BestForNavigation，约 1 Hz）、气压计、朝向。
 - `src/flight.ts`、`src/units.ts`、`src/heading.ts`、`src/i18n.ts`：纯逻辑，有单元测试：单位换算、原始字段的有效性、ISA 气压高度、本次记录统计、指南针计算、界面字符串和系统语言判断。
 - `src/FlightMap.tsx`、`src/CompassCard.tsx`、`src/SettingsScreen.tsx`：各张卡片。
-- `modules/heading-sensor/`：一个小型本地 Expo 模块（Android），读取旋转矢量传感器及其精度估计。
+- `modules/heading-sensor/`：一个小型本地 Expo 模块，提供融合后的朝向及其精度估计：Android 上读取旋转矢量传感器，iOS 上读取 CoreMotion。
 - `plugins/withMapAssets.js`、`scripts/`：地图打包（Android 和 iOS）、本地 APK 构建和 iOS 模拟器构建。
 
 ## 许可证
