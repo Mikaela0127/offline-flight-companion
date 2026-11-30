@@ -6,7 +6,7 @@
 
 为没有椅背屏幕的航班准备的离线飞行信息应用，数据全部来自手机自带的传感器：GPS 地速、高度、航迹和位置、定位精度与时效、离线世界地图，以及指南针。运行时不需要网络，飞行模式下也能用。
 
-状态：原型。以 Android 为目标平台（侧载 APK）；iOS 尚未在真机上测试。
+状态：原型。以 Android 为目标平台（侧载 APK）。iOS 可以构建为未签名的 iOS 模拟器版本（见 [iOS](#ios模拟器版本未签名)）；尚未在 iPhone 上测试。
 
 界面提供英文、简体中文和繁体中文。默认跟随手机的语言，也可以在“设置”中切换。
 
@@ -43,15 +43,17 @@
 
 ## 运行
 
-地图使用 MapLibre 的原生模块，所以应用无法在 Expo Go 中运行，需要原生构建。支持的目标平台是 Android（离线地图资源只为 Android 打包）：
+地图使用 MapLibre 的原生模块，所以应用无法在 Expo Go 中运行，需要原生构建。支持的目标平台是 Android；iOS 在 iOS 模拟器中运行：
 
 ```bash
 npm install
 scripts/build-apk.sh                 # 独立的 release APK，见下文
 npx expo run:android                 # 或在已连接的手机上安装开发版
+scripts/build-ios.sh                 # 未签名的 iOS 模拟器 release 构建，见下文
+npx expo run:ios                     # 或在 iOS 模拟器中安装开发版
 ```
 
-在 iOS 上应用可以构建（`npx expo run:ios`），但尚未在真机上测试，而且地图资源还没有为 iOS 打包，所以地图不会显示瓦片。
+两个平台打包的是同一份离线地图（`plugins/withMapAssets.js`）。
 
 ## Android APK（独立版，乘机用）
 
@@ -71,9 +73,26 @@ scripts/build-apk.sh
 
 安装方式：把 APK 复制到手机上打开（允许“安装未知应用”），或开启 USB 调试后运行 `$ANDROID_HOME/platform-tools/adb install -r <apk>`。
 
-## iOS 独立版（未测试）
+## iOS（模拟器版本，未签名）
 
-`npx expo run:ios --device --configuration Release` 需要 CocoaPods、在 Xcode 中登录 Apple ID，以及在 iPhone 上开启开发者模式。免费 Apple ID 的签名有效期是 7 天。
+```bash
+scripts/build-ios.sh
+# -> ios/build/Build/Products/Release-iphonesimulator/FlightCompanion.app
+xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/FlightCompanion.app
+xcrun simctl launch booted local.personal.flightcompanion
+```
+
+这个脚本只在本机运行（不用 EAS），为 iOS 模拟器构建 Release 版应用，并关闭代码签名：不需要 Apple ID、团队、证书或描述文件。需要：
+
+- 带有 iOS 模拟器运行时的 Xcode；安装时需要一台已启动的模拟器（`open -a Simulator`）。
+- CocoaPods：`brew install cocoapods`。脚本会在 UTF-8 语言环境下运行 `pod install`；第一次运行会下载 CocoaPods 规格库和 MapLibre 的 Swift 包。
+- `map-data/` 中的离线地图，与 Android 相同（需要时脚本会运行 `scripts/fetch-map-data.sh`）。地图会以 `map/` 复制进应用，所以应用大小和 APK 差不多。
+
+脚本依次运行 iOS 的 `expo prebuild`、`pod install` 和 `xcodebuild`，只构建本机的架构（设置 `IOS_SIM_ARCHS="arm64 x86_64"` 可同时构建两种）。设置 `NOSYNC=1`（在环境变量或 `scripts/local.env` 中）时，它和 `build-apk.sh` 一样把生成的文件夹放在 iCloud 云盘同步范围之外。
+
+在模拟器中，可以通过“Features → Location”设置位置或路线。模拟器没有气压计，所以客舱高度卡片会显示没有气压计。
+
+模拟器版本不能在 iPhone 上运行。要安装到真正的 iPhone，需要用你自己的 Apple 账户签名（例如在 Xcode 中登录 Apple ID、在手机上开启开发者模式后运行 `npx expo run:ios --device`）；本项目不涵盖这部分，也未经测试。
 
 ## 测试
 
@@ -89,7 +108,7 @@ npm run typecheck
 - `src/flight.ts`、`src/units.ts`、`src/heading.ts`、`src/i18n.ts`：纯逻辑，有单元测试：单位换算、原始字段的有效性、ISA 气压高度、本次记录统计、指南针计算、界面字符串和系统语言判断。
 - `src/FlightMap.tsx`、`src/CompassCard.tsx`、`src/SettingsScreen.tsx`：各张卡片。
 - `modules/heading-sensor/`：一个小型本地 Expo 模块（Android），读取旋转矢量传感器及其精度估计。
-- `plugins/withMapAssets.js`、`scripts/`：地图打包和本地 APK 构建。
+- `plugins/withMapAssets.js`、`scripts/`：地图打包（Android 和 iOS）、本地 APK 构建和 iOS 模拟器构建。
 
 ## 许可证
 

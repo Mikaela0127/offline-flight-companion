@@ -7,8 +7,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "local.personal.flightcompanion"
+      "supportsTablet": false,
+      "bundleIdentifier": "local.personal.flightcompanion",
+      "buildNumber": "1"
     },
     "android": {
       "package": "local.personal.flightcompanion",
@@ -28,12 +29,19 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Flight Companion uses GPS to show your ground speed, altitude and position in flight. It works without a network connection."
+          "locationWhenInUsePermission": "Flight Companion uses GPS to show your ground speed, altitude and position in flight. It works without a network connection.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": "Flight Companion reads the barometer to show the cabin altitude. It works without a network connection."
         }
       ],
       [
         "@maplibre/maplibre-react-native",
         {
+          "ios": {
+            "nativeVersion": "6.31.0"
+          },
           "android": {
             "nativeVersion": "13.7.1"
           }
