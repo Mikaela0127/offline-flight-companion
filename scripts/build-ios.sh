@@ -13,13 +13,14 @@
 #   NOSYNC=1         keep generated folders out of iCloud Drive (see scripts/nosync.sh)
 #   IOS_SIM_ARCHS    simulator architectures to build (default: this Mac's, from uname -m)
 set -euo pipefail
+unset CDPATH # a caller's CDPATH could send cd elsewhere
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
+HERE="$(cd -- "$(dirname -- "$0")" && pwd)"
 if [ -f "$HERE/local.env" ]; then
   # shellcheck disable=SC1091
   . "$HERE/local.env"
 fi
-cd "$HERE/.."
+cd -- "$HERE/.."
 
 # CocoaPods fails on non-UTF-8 locales.
 export LANG=en_US.UTF-8
@@ -66,7 +67,7 @@ fi
 npx expo prebuild --platform ios --no-install --no-clean
 run_nosync
 
-(cd ios && pod install)
+(cd -- ios && pod install)
 
 WORKSPACE=""
 for candidate in ios/*.xcworkspace; do
