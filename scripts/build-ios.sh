@@ -25,9 +25,15 @@ cd "$HERE/.."
 export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 
-for tool in xcodebuild pod npx; do
+for tool in pod npx; do
   command -v "$tool" >/dev/null || { echo "$tool is required but not installed." >&2; exit 1; }
 done
+# /usr/bin/xcodebuild exists even with only the Command Line Tools selected; it fails
+# there, so check it runs before spending time on prebuild and pod install.
+if ! xcodebuild -version >/dev/null 2>&1; then
+  echo "xcodebuild does not run: install Xcode and select it (xcode-select -s)." >&2
+  exit 1
+fi
 if [ ! -d node_modules ]; then
   echo "node_modules is missing. Run npm install (or npm ci) first." >&2
   exit 1
@@ -42,7 +48,15 @@ run_nosync() {
 # Restore the *.nosync links before anything is downloaded or generated.
 run_nosync
 
-if [ ! -f map-data/world.pmtiles ] || [ ! -f map-data/fonts/OFL.txt ] || [ ! -f map-data/sprites/dark.json ]; then
+# The files plugins/withMapAssets.js requires (REQUIRED_FILES there).
+MAP_FILES=(world.pmtiles fonts/OFL.txt sprites/dark.json sprites/light.json)
+map_complete() {
+  for f in "${MAP_FILES[@]}"; do
+    [ -f "$1/$f" ] || return 1
+  done
+}
+
+if ! map_complete map-data; then
   scripts/fetch-map-data.sh
 fi
 
@@ -86,8 +100,8 @@ if [ ! -d "$APP" ]; then
   exit 1
 fi
 # The styles load the map from <App>.app/map/ (asset:// URLs); fail if it is not there.
-if [ ! -f "$APP/map/world.pmtiles" ] || [ ! -f "$APP/map/sprites/dark.json" ]; then
-  echo "$APP has no map/ folder; check plugins/withMapAssets.js." >&2
+if ! map_complete "$APP/map"; then
+  echo "$APP has no complete map/ folder; check plugins/withMapAssets.js." >&2
   exit 1
 fi
 du -sh "$APP"

@@ -115,6 +115,9 @@ function withIosMapAssets(config) {
       }
       file.uuid = project.generateUuid();
       file.target = target.uuid;
+      // Names the build phase in the build file's comment ("map in Resources"); node-xcode
+      // has no default group for folder references and would write "undefined".
+      file.group = 'Resources';
       project.addToPbxBuildFileSection(file);
       project.addToPbxResourcesBuildPhase(file);
     }
