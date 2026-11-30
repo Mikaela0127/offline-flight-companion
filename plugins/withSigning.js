@@ -6,6 +6,10 @@
 // to the machine. Its passwords are the standard "android", as for any debug keystore.
 //
 // The build stops if that keystore is missing rather than falling back to the public key.
+//
+// Release builds for publishing are re-signed afterwards with the owner's release key by
+// scripts/build-apk.sh (apksigner, password from the macOS Keychain); Gradle never sees
+// that key or its password.
 const { withAppBuildGradle } = require('expo/config-plugins');
 
 const MARKER = '// withSigning: storeFile';

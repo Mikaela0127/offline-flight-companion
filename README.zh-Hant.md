@@ -16,7 +16,7 @@
 2. 用發布說明中的 SHA-256 核對檔案：macOS 用 `shasum -a 256 <apk>`，Linux 用 `sha256sum <apk>`，Windows 用 `certutil -hashfile <apk> SHA256`。
 3. 在手機上開啟它，並允許安裝不明應用程式。
 
-需要 64 位元 ARM（arm64-v8a，近年的手機都是）的 Android 裝置，安裝檔約 225 MB，因為裡面包含世界地圖。每個發布版都用同一張憑證簽署，憑證的 SHA-256 是 `a9d89d4839386c4c26e6bb2f2d5f45a0387263cde9867bd4f4ed59aea99d0fbf`（和檔案的 SHA-256 不是同一個值；可用 Android SDK 的 `apksigner verify --print-certs <apk>` 查看）。只有憑證相同時，更新才能覆蓋安裝舊版本。想自己建置，見 [Android APK](#android-apk獨立版搭機用)。
+需要 64 位元 ARM（arm64-v8a，近年的手機都是）的 Android 裝置，安裝檔約 225 MB，因為裡面包含世界地圖。每個發布版都用同一張憑證簽署，憑證的 SHA-256 是 `e083655dc804aad4fccb02c9749c6e3c2c847dd46367cd0a1d777055313ad5d5`（和檔案的 SHA-256 不是同一個值；可用 Android SDK 的 `apksigner verify --print-certs <apk>` 查看）。只有憑證相同時，更新才能覆蓋安裝舊版本。想自己建置，見 [Android APK](#android-apk獨立版搭機用)。
 
 ## 顯示內容
 
@@ -67,7 +67,7 @@ scripts/build-apk.sh
 - 設定 `ANDROID_HOME`，可以放在環境變數或 `scripts/local.env`（從 `scripts/local.env.example` 複製）。該檔案也可以指定一個存放 SDK 的磁碟映像檔，腳本會在需要時掛載：適合 SDK 放在 exFAT 外接硬碟的情況，因為 exFAT 沒有 NDK 需要的符號連結和 Unix 權限。
 - 離線地圖：`scripts/fetch-map-data.sh` 會下載一份 Protomaps 世界底圖版本，並把縮放 0-7（約 190 MB）擷取到 `map-data/`；需要時建置腳本會自動執行它。
 
-建置只包含 arm64-v8a，並把記憶體限制在 3 GB 的 Gradle heap 和兩個 worker。APK 使用建置機器自己的 debug keystore 簽署（`~/.android/debug.keystore`，由 Android 工具產生，每台機器各不相同；見 `plugins/withSigning.js`），而不是 React Native 範本附帶的 debug 金鑰：那把金鑰在每個專案中都一樣，是公開的。找不到該 keystore 時建置會停止，建置完成後會顯示簽署憑證的 SHA-256（若是範本金鑰則建置失敗）。Android 只接受同一把金鑰簽署的更新，所以請備份這個檔案：沒有它，新建置的版本就無法覆蓋已安裝的 App。這不是 Play 商店的發布版。
+建置只包含 arm64-v8a，並把記憶體限制在 3 GB 的 Gradle heap 和兩個 worker。發布版使用維護者的發布金鑰簽署，在 `scripts/local.env` 中指定（`RELEASE_KEYSTORE`、`RELEASE_KEY_ALIAS`、`RELEASE_CERT_SHA256`；見 `scripts/local.env.example`）。Gradle 完全接觸不到這把金鑰：建置完成後，`scripts/build-apk.sh` 用 `apksigner` 重新簽署，密碼從 macOS 鑰匙圈讀取，經管線從標準輸入傳給 `apksigner`，不會寫入檔案、命令列或環境變數。沒有發布金鑰時，用建置機器自己的 `~/.android/debug.keystore` 簽署（每台機器各不相同，側載自己建置的版本沒問題），絕不使用 React Native 範本附帶的 debug 金鑰：那把金鑰在每個專案中都一樣，是公開的。`scripts/build-apk.sh` 會顯示簽署憑證的 SHA-256；若是範本金鑰、簽署者不只一個，或設定了 `RELEASE_CERT_SHA256` 而憑證不符，建置就會失敗。Android 只接受同一把金鑰簽署的更新。這不是 Play 商店的發布版。
 
 安裝方式：把 APK 複製到手機上開啟（允許「安裝不明應用程式」），或開啟 USB 偵錯後執行 `$ANDROID_HOME/platform-tools/adb install -r <apk>`。
 

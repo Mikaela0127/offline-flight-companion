@@ -16,7 +16,7 @@
 2. 用发布说明里的 SHA-256 核对文件：macOS 用 `shasum -a 256 <apk>`，Linux 用 `sha256sum <apk>`，Windows 用 `certutil -hashfile <apk> SHA256`。
 3. 在手机上打开它，并允许安装未知应用。
 
-需要 64 位 ARM（arm64-v8a，近年的手机都是）的 Android 设备，安装包约 225 MB，因为里面包含世界地图。每个发布版都用同一张证书签名，证书的 SHA-256 是 `a9d89d4839386c4c26e6bb2f2d5f45a0387263cde9867bd4f4ed59aea99d0fbf`（和文件的 SHA-256 不是同一个值；可用 Android SDK 的 `apksigner verify --print-certs <apk>` 查看）。只有证书相同时，更新才能覆盖安装旧版本。想自己构建，见 [Android APK](#android-apk独立版乘机用)。
+需要 64 位 ARM（arm64-v8a，近年的手机都是）的 Android 设备，安装包约 225 MB，因为里面包含世界地图。每个发布版都用同一张证书签名，证书的 SHA-256 是 `e083655dc804aad4fccb02c9749c6e3c2c847dd46367cd0a1d777055313ad5d5`（和文件的 SHA-256 不是同一个值；可用 Android SDK 的 `apksigner verify --print-certs <apk>` 查看）。只有证书相同时，更新才能覆盖安装旧版本。想自己构建，见 [Android APK](#android-apk独立版乘机用)。
 
 ## 显示内容
 
@@ -67,7 +67,7 @@ scripts/build-apk.sh
 - 设置 `ANDROID_HOME`，可以放在环境变量或 `scripts/local.env`（从 `scripts/local.env.example` 复制）。该文件也可以指定一个存放 SDK 的磁盘映像，脚本会在需要时挂载：适合 SDK 放在 exFAT 移动硬盘上的情况，因为 exFAT 没有 NDK 需要的符号链接和 Unix 权限。
 - 离线地图：`scripts/fetch-map-data.sh` 会下载一份 Protomaps 世界底图版本，并把缩放 0-7（约 190 MB）提取到 `map-data/`；需要时构建脚本会自动运行它。
 
-构建只包含 arm64-v8a，并把内存限制在 3 GB 的 Gradle heap 和两个 worker。APK 使用构建机器自己的 debug keystore 签名（`~/.android/debug.keystore`，由 Android 工具生成，每台机器各不相同；见 `plugins/withSigning.js`），而不是 React Native 模板自带的 debug 密钥：那把密钥在每个项目中都一样，是公开的。找不到该 keystore 时构建会停止，构建完成后会显示签名证书的 SHA-256（若是模板密钥则构建失败）。Android 只接受同一密钥签名的更新，所以请备份这个文件：没有它，新构建的版本就无法覆盖已安装的应用。这不是 Play 商店的发布版。
+构建只包含 arm64-v8a，并把内存限制在 3 GB 的 Gradle heap 和两个 worker。发布版使用维护者的发布密钥签名，在 `scripts/local.env` 中指定（`RELEASE_KEYSTORE`、`RELEASE_KEY_ALIAS`、`RELEASE_CERT_SHA256`；见 `scripts/local.env.example`）。Gradle 完全接触不到这把密钥：构建完成后，`scripts/build-apk.sh` 用 `apksigner` 重新签名，密码从 macOS 钥匙串读取，经管道从标准输入传给 `apksigner`，不会写入文件、命令行或环境变量。没有发布密钥时，用构建机器自己的 `~/.android/debug.keystore` 签名（每台机器各不相同，侧载自己构建的版本没问题），绝不使用 React Native 模板自带的 debug 密钥：那把密钥在每个项目中都一样，是公开的。`scripts/build-apk.sh` 会显示签名证书的 SHA-256；若是模板密钥、签名者不止一个，或设置了 `RELEASE_CERT_SHA256` 而证书不符，构建就会失败。Android 只接受同一密钥签名的更新。这不是 Play 商店的发布版。
 
 安装方式：把 APK 复制到手机上打开（允许“安装未知应用”），或开启 USB 调试后运行 `$ANDROID_HOME/platform-tools/adb install -r <apk>`。
 

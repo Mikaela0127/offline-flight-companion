@@ -21,7 +21,7 @@ The interface is in English, Simplified Chinese (简体中文) and Traditional C
 
 It needs Android on 64-bit ARM (arm64-v8a, every recent phone) and is about 225 MB,
 because the world map is inside. Every release is signed with the same certificate, whose
-SHA-256 is `a9d89d4839386c4c26e6bb2f2d5f45a0387263cde9867bd4f4ed59aea99d0fbf` (a different hash from the file's; check
+SHA-256 is `e083655dc804aad4fccb02c9749c6e3c2c847dd46367cd0a1d777055313ad5d5` (a different hash from the file's; check
 it with `apksigner verify --print-certs <apk>` from the Android SDK). An update installs
 over an earlier version only when the certificates match. To build the app yourself, see
 [Android APK](#android-apk-standalone-for-the-flight).
@@ -96,14 +96,19 @@ The script is local only (no EAS). It expects:
   and extracts zoom 0-7 (~190 MB) into `map-data/`; the build script runs it if needed.
 
 The build uses only arm64-v8a, and caps memory at a 3 GB Gradle heap and two workers.
-The APK is signed with the building machine's own debug keystore
-(`~/.android/debug.keystore`, which Android tooling creates and which is unique to the
-machine; see `plugins/withSigning.js`), not with the debug key that ships with the React
-Native template: that key is the same in every project and public. The build stops if the
-keystore is missing, and prints the signing certificate's SHA-256 when it is done (and
-fails if that is the template key). Android only
-installs an update signed with the same key, so back up that file: without it, a new
-build cannot update an installed copy. This is not a Play Store release.
+Release builds are signed with the maintainer's release key, named in
+`scripts/local.env` (`RELEASE_KEYSTORE`, `RELEASE_KEY_ALIAS`, `RELEASE_CERT_SHA256`; see
+`scripts/local.env.example`). Gradle never sees that key: after the build,
+`scripts/build-apk.sh` re-signs the APK with `apksigner`, which gets the password from the
+macOS Keychain on standard input through a pipe; it is never written to a file, put on a
+command line or in the environment. Without a release key the build is signed with the
+building machine's own
+`~/.android/debug.keystore` (unique to the machine, fine for sideloading your own build),
+never with the debug key that ships with the React Native template, which is the same in
+every project and public. `scripts/build-apk.sh` prints the signing certificate's SHA-256
+and fails if it is the template key, if there is more than one signer, or if it differs
+from `RELEASE_CERT_SHA256` when that is set. Android only installs an update signed with
+the same key. This is not a Play Store release.
 
 To install it, either copy the APK to the phone and open it (allow "install unknown
 apps"), or enable USB debugging and run
