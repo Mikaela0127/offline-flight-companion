@@ -178,9 +178,9 @@ export interface HeadingState {
   rotation: number | null;
   /** True north (needs a location for declination) or magnetic north. */
   isTrue: boolean;
-  /** Where the heading comes from: Android's fused rotation vector, or the platform compass. */
+  /** Where the heading comes from: gyro-fused device motion, or the platform compass. */
   source: 'motion' | 'compass' | null;
-  /** Android's own heading accuracy estimate, ± degrees (rotation vector via HeadingSensor). */
+  /** The platform's heading accuracy estimate, ± degrees (via HeadingSensor). */
   errorDeg: number | null;
   /** Calibration or sensor status, 3 high .. 0 unreliable (compass, or HeadingSensor). */
   accuracy: number | null;
@@ -200,10 +200,13 @@ const MOTION_SMOOTHING = 0.3; // per 40 ms sample: settles in about a third of a
  * rotation vector instead, through the local HeadingSensor module (25 Hz, with
  * Android's accuracy estimate), or expo-sensors DeviceMotion (5 Hz, no estimate) in a
  * build without it, and keep expo-location's watch only for the declination.
- * iOS: expo-location's CLHeading already handles tilt and filtering.
+ * iOS: the same HeadingSensor module reads CoreMotion device motion in a magnetic-north
+ * frame (with CLHeading's accuracy estimate), so the back of an upright phone works as on
+ * Android, and expo-location's watch supplies the declination. Without the module (a
+ * build made before it, or the simulator), expo-location's CLHeading is the heading.
  *
  * `enabled`: location permission is granted, so expo-location's heading watch
- * (declination; the heading itself on iOS) can run.
+ * (declination; the heading itself without HeadingSensor on iOS) can run.
  */
 export function useHeading(enabled: boolean): HeadingState {
   const [state, setState] = useState<HeadingState>({
@@ -218,9 +221,10 @@ export function useHeading(enabled: boolean): HeadingState {
   const declination = useRef<number | null>(null);
   const motionActive = useRef(false);
 
-  // Android: fused rotation vector, plus the field strength for an interference warning.
+  // Fused device motion (Android rotation vector, iOS CoreMotion), plus on Android the
+  // field strength for an interference warning.
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android' && Platform.OS !== 'ios') return;
     let cancelled = false;
     let motionSub: { remove(): void } | null = null;
     let magSub: { remove(): void } | null = null;
@@ -248,14 +252,17 @@ export function useHeading(enabled: boolean): HeadingState {
       const sub = HeadingSensor.addListener('onHeading', (e) =>
         apply(headingFromRightAxis(e.rightEast, e.rightNorth), e.accuracyDeg >= 0 ? e.accuracyDeg : null, e.status),
       );
-      HeadingSensor.start(MOTION_INTERVAL_MS).catch(() => {});
+      HeadingSensor.start(MOTION_INTERVAL_MS).catch(() => {
+        if (!cancelled) motionActive.current = false; // let the compass take over
+      });
       motionSub = {
         remove: () => {
           sub.remove();
           HeadingSensor?.stop().catch(() => {});
         },
       };
-    } else {
+    } else if (Platform.OS === 'android') {
+      // DeviceMotion's angles follow Android's getOrientation(); iOS keeps the compass.
       DeviceMotion.isAvailableAsync()
         .then((ok) => {
           if (cancelled || !ok) return;
@@ -268,13 +275,17 @@ export function useHeading(enabled: boolean): HeadingState {
         .catch(() => {});
     }
 
-    Magnetometer.isAvailableAsync()
-      .then((ok) => {
-        if (cancelled || !ok) return;
-        Magnetometer.setUpdateInterval(1000);
-        magSub = Magnetometer.addListener((m) => setState((s) => ({ ...s, fieldUT: fieldStrengthUT(m) })));
-      })
-      .catch(() => {});
+    // Android only: on iOS, expo-sensors' Magnetometer would be a second CoreMotion session,
+    // and its calibrated field means little before the magnetometer is calibrated.
+    if (Platform.OS === 'android') {
+      Magnetometer.isAvailableAsync()
+        .then((ok) => {
+          if (cancelled || !ok) return;
+          Magnetometer.setUpdateInterval(1000);
+          magSub = Magnetometer.addListener((m) => setState((s) => ({ ...s, fieldUT: fieldStrengthUT(m) })));
+        })
+        .catch(() => {});
+    }
 
     return () => {
       cancelled = true;
@@ -284,8 +295,8 @@ export function useHeading(enabled: boolean): HeadingState {
     };
   }, []);
 
-  // Platform compass: the heading itself on iOS (or Android without a rotation vector);
-  // on Android, only the declination for true north.
+  // Platform compass: the heading itself without HeadingSensor (or, on Android, a rotation
+  // vector); otherwise only the declination for true north.
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
