@@ -148,7 +148,8 @@ export function CompassCard({ enabled, trackDeg }: { enabled: boolean; trackDeg:
         )}
       </View>
       <Text style={styles.note}>
-        {Platform.OS === 'android' ? t.compassNoteAndroid : t.compassNoteIos}
+        {/* iOS with HeadingSensor (source 'motion') also follows the back of an upright phone. */}
+        {Platform.OS === 'android' || h.source === 'motion' ? t.compassNoteAndroid : t.compassNoteIos}
       </Text>
     </View>
   );

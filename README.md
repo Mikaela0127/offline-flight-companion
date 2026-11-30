@@ -7,7 +7,9 @@ sensors: GPS ground speed, altitude, track and position, fix accuracy and age, a
 offline world map, and a compass. No network is needed at runtime: it works in
 airplane mode.
 
-Status: prototype. Android is the target (sideloaded APK); iOS is untested on a device.
+Status: prototype. Android is the target (sideloaded APK). iOS builds for the iOS
+Simulator, unsigned (see [iOS](#ios-simulator-build-unsigned)); it is untested on an
+iPhone.
 
 The interface is in English, Simplified Chinese (简体中文) and Traditional Chinese
 (繁體中文). By default it follows the phone's language; it can be changed in Settings.
@@ -33,7 +35,7 @@ over an earlier version only when the certificates match. To build the app yours
 | Ground speed (km/h, kt, mph) | `expo-location` `coords.speed` (m/s) | iOS reports `-1` when invalid; shown as `—`. |
 | GPS altitude (ft, m, ± vertical accuracy) | `coords.altitude` | iOS: above mean sea level. Android: above the WGS 84 ellipsoid (can differ by tens of metres). |
 | Track (degrees true, cardinal) | `coords.heading` = GPS course over ground | Not the nose heading. Hidden below 1 m/s, where the course is noise. |
-| Phone heading (compass) | Android: rotation-vector sensor via the local module `modules/heading-sensor`; iOS: `expo-location` heading. `src/CompassCard.tsx`, `src/heading.ts` | A dial with a north needle that turns as the phone turns; the green marker is where the top of a flat phone points (on Android also the back of an upright one; iOS uses the system heading, which follows the top edge). True north (declination from `expo-location`), else magnetic. On Android it shows the sensor's own accuracy estimate (±°) with marks on the dial, and warns when the magnetic field strength suggests interference. The GPS track is marked on the dial: in an aircraft, metal and electronics deflect the magnetometer, so the GPS track is the reliable direction of travel. |
+| Phone heading (compass) | The local module `modules/heading-sensor`: Android's rotation-vector sensor, iOS's CoreMotion device motion. Without it (a build made before it; the iOS Simulator), the `expo-location` heading. `src/CompassCard.tsx`, `src/heading.ts` | A dial with a north needle that turns as the phone turns; the green marker is where the top of a flat phone points, or the back of an upright one (the `expo-location` fallback on iOS follows the top edge only). True north (declination from `expo-location`), else magnetic. It shows the platform's own accuracy estimate (±°; on iOS, CLHeading's) with marks on the dial. On Android it also warns when the magnetic field strength suggests interference. The GPS track is marked on the dial: in an aircraft, metal and electronics deflect the magnetometer, so the GPS track is the reliable direction of travel. |
 | Position | lat/lon | |
 | Status, last-fix age, ± accuracy | fix timestamp | Green under 30 s, amber "stale" from 30 s, red "lost" from 2 min. Stale numbers are dimmed. |
 | Map | `src/FlightMap.tsx`, bundled Protomaps world tiles (zoom 0-7, ~190 MB) | The card follows the position; tap it for a full-screen map: drag, pinch, rotate, zoom 0 (whole world) to 10 (a big city fills the screen), "◎" re-centres. Beyond zoom 7 the data is enlarged, not more detailed. |
@@ -63,17 +65,17 @@ there.
 ## Run
 
 The map uses MapLibre's native module, so the app does not run in Expo Go; it needs a
-native build. Android is the supported target (the offline map assets are bundled for
-Android only):
+native build. Android is the supported target; iOS runs in the iOS Simulator:
 
 ```bash
 npm install
 scripts/build-apk.sh                 # standalone release APK, see below
 npx expo run:android                 # or a development build on a connected phone
+scripts/build-ios.sh                 # unsigned iOS Simulator release build, see below
+npx expo run:ios                     # or a development build in the iOS Simulator
 ```
 
-On iOS the app builds (`npx expo run:ios`) but is untested on a device, and the map
-shows no tiles because the map assets are not yet bundled for iOS.
+Both platforms bundle the same offline map (`plugins/withMapAssets.js`).
 
 ## Android APK (standalone, for the flight)
 
@@ -114,10 +116,39 @@ To install it, either copy the APK to the phone and open it (allow "install unkn
 apps"), or enable USB debugging and run
 `$ANDROID_HOME/platform-tools/adb install -r <apk>`.
 
-## iOS standalone (untested)
+## iOS (Simulator build, unsigned)
 
-`npx expo run:ios --device --configuration Release` needs CocoaPods, an Apple ID in
-Xcode and Developer Mode on the iPhone. A free Apple ID's signature lasts 7 days.
+```bash
+scripts/build-ios.sh
+# -> ios/build/Build/Products/Release-iphonesimulator/FlightCompanion.app
+xcrun simctl install booted ios/build/Build/Products/Release-iphonesimulator/FlightCompanion.app
+xcrun simctl launch booted local.personal.flightcompanion
+```
+
+The script is local only (no EAS) and builds a Release app for the iOS Simulator with
+code signing turned off: no Apple ID, team, certificate or provisioning profile. It
+expects:
+
+- Xcode with an iOS Simulator runtime, and a Simulator booted for the install step
+  (`open -a Simulator`).
+- CocoaPods: `brew install cocoapods`. The script runs `pod install` with a UTF-8
+  locale; the first run downloads the CocoaPods specs and MapLibre's Swift package.
+- The offline map in `map-data/`, as for Android (the script runs
+  `scripts/fetch-map-data.sh` if needed). It is copied into the app as `map/`, so the
+  app is about as large as the APK.
+
+It runs `expo prebuild` for iOS, `pod install` and `xcodebuild`, and builds only this
+Mac's architecture (set `IOS_SIM_ARCHS="arm64 x86_64"` for both). With `NOSYNC=1` (in
+the environment or `scripts/local.env`) it keeps generated folders out of iCloud
+Drive, as `build-apk.sh` does.
+
+In the Simulator, set a position or a route under Features → Location. The Simulator
+has no barometer, so the cabin altitude card says so.
+
+A Simulator build does not run on an iPhone. Installing on a real iPhone needs the app
+signed with your own Apple account (for example `npx expo run:ios --device` with an Apple
+ID in Xcode and Developer Mode on the phone); this project does not cover that, and it is
+untested.
 
 ## Test
 
@@ -134,9 +165,10 @@ npm run typecheck
   logic: unit conversion, validity of raw fields, ISA pressure altitude, session
   statistics, compass maths, UI strings and the system-language choice.
 - `src/FlightMap.tsx`, `src/CompassCard.tsx`, `src/SettingsScreen.tsx` — the cards.
-- `modules/heading-sensor/` — a small local Expo module (Android) for the rotation-vector
-  sensor and its accuracy estimate.
-- `plugins/withMapAssets.js`, `scripts/` — map bundling and the local APK build.
+- `modules/heading-sensor/` — a small local Expo module for the fused heading and its
+  accuracy estimate: the rotation-vector sensor on Android, CoreMotion on iOS.
+- `plugins/withMapAssets.js`, `scripts/` — map bundling (Android and iOS), the local APK
+  build and the iOS Simulator build.
 
 ## Licence
 
