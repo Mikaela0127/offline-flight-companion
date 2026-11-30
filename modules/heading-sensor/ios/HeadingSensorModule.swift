@@ -118,6 +118,8 @@ public final class HeadingSensorModule: Module {
     generation += 1
     let current = generation
     accuracyDeg = -1
+    // Set before starting either source, so no callback can see a half-registered state.
+    registered = true
     startHeadingAccuracy()
 
     // The app shows its own calibration hint (CompassCard), as on Android.
@@ -128,7 +130,6 @@ public final class HeadingSensorModule: Module {
       guard let self, error == nil, let motion else { return }
       self.onMotion(motion, generation: current)
     }
-    registered = true
   }
 
   private func unregister() {
