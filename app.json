@@ -18,7 +18,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,7 +39,8 @@
           }
         }
       ],
-      "./plugins/withMapAssets"
+      "./plugins/withMapAssets",
+      "./plugins/withSigning"
     ]
   }
 }

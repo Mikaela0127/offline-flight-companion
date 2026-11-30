@@ -35,6 +35,10 @@ Run tests and typecheck before declaring a task done.
   (`scripts/build-apk.sh`, `npx expo run:ios|android`).
 - **Public repository.** Never commit machine paths, device locations, or anything from
   `docs/idea/`; machine-specific settings go in `scripts/local.env` (gitignored).
+- Builds are signed with the building machine's own `~/.android/debug.keystore`
+  (`plugins/withSigning.js`); `scripts/build-apk.sh` refuses an APK signed with the React
+  Native template's public debug key. Releases go on GitHub Releases: bump `expo.version`
+  and `expo.android.versionCode` in `app.json`, build, and attach the APK with its SHA-256.
 - `ios/` and `android/` are generated (Continuous Native Generation) and gitignored.
   Configure native behaviour in `app.json` and config plugins, never by hand.
 - The app must keep working with no network. Do not add anything that needs one at

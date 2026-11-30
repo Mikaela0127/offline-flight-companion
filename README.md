@@ -12,6 +12,20 @@ Status: prototype. Android is the target (sideloaded APK); iOS is untested on a 
 The interface is in English, Simplified Chinese (简体中文) and Traditional Chinese
 (繁體中文). By default it follows the phone's language; it can be changed in Settings.
 
+## Install
+
+1. Download the APK from [Releases](https://github.com/Mikaela0127/offline-flight-companion/releases).
+2. Check the file against the SHA-256 in the release notes: `shasum -a 256 <apk>` on
+   macOS, `sha256sum <apk>` on Linux, `certutil -hashfile <apk> SHA256` on Windows.
+3. Open it on the phone and allow installing unknown apps.
+
+It needs Android on 64-bit ARM (arm64-v8a, every recent phone) and is about 225 MB,
+because the world map is inside. Every release is signed with the same certificate, whose
+SHA-256 is `a9d89d4839386c4c26e6bb2f2d5f45a0387263cde9867bd4f4ed59aea99d0fbf` (a different hash from the file's; check
+it with `apksigner verify --print-certs <apk>` from the Android SDK). An update installs
+over an earlier version only when the certificates match. To build the app yourself, see
+[Android APK](#android-apk-standalone-for-the-flight).
+
 ## What it shows
 
 | Readout | Source | Notes |
@@ -82,31 +96,18 @@ The script is local only (no EAS). It expects:
   and extracts zoom 0-7 (~190 MB) into `map-data/`; the build script runs it if needed.
 
 The build uses only arm64-v8a, and caps memory at a 3 GB Gradle heap and two workers.
-The APK is signed with the template's debug keystore, whose key is public. That is fine
-for sideloading your own build, but it is not a store release, and an APK signed this
-way should not be distributed: anyone could sign an "update" with the same key.
+The APK is signed with the building machine's own debug keystore
+(`~/.android/debug.keystore`, which Android tooling creates and which is unique to the
+machine; see `plugins/withSigning.js`), not with the debug key that ships with the React
+Native template: that key is the same in every project and public. The build stops if the
+keystore is missing, and prints the signing certificate's SHA-256 when it is done (and
+fails if that is the template key). Android only
+installs an update signed with the same key, so back up that file: without it, a new
+build cannot update an installed copy. This is not a Play Store release.
 
 To install it, either copy the APK to the phone and open it (allow "install unknown
 apps"), or enable USB debugging and run
 `$ANDROID_HOME/platform-tools/adb install -r <apk>`.
-
-## iCloud and generated folders
-
-If the project sits in a folder synced by iCloud Drive (such as `~/Documents`): iCloud
-skips any name ending in `.nosync`.
-The generated folders `node_modules`, `android`, `ios` and `map-data` therefore live
-in `*.nosync` folders, each with a symlink to it under the plain name.
-`scripts/nosync.sh` (`npm run nosync`) sets up the folders and links; set `NOSYNC=1`
-in `scripts/local.env` so `scripts/build-apk.sh` runs it around prebuild. Outside an
-iCloud-synced folder, leave it off.
-
-- npm turns a symlinked `node_modules` back into a real folder. Run `npm run nosync`
-  after every `npm install` or `npx expo install`.
-- Prebuild in SDK 58 wipes `android/` unless it is given `--no-clean`. The wipe also
-  replaces the symlink. `scripts/build-apk.sh` passes `--no-clean` and runs
-  `nosync.sh` before and after prebuild.
-- iCloud can restore a deleted file in a synced folder as a `name 2.ext` conflict
-  copy. Such copies broke two builds before the folders were moved out of the sync.
 
 ## iOS standalone (untested)
 

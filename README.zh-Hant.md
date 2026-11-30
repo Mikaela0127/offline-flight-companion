@@ -4,12 +4,19 @@
 
 > 本文件譯自英文版 [README.md](README.md)；兩者如有出入，以英文版為準。
 
-給沒有椅背螢幕的航班用的離線飛行資訊 App，資料全部來自手機本身的感測器：GPS 地速、高度、
-航跡與位置、定位精度與時效、離線世界地圖，以及指南針。執行時不需要網路，飛航模式下也能用。
+給沒有椅背螢幕的航班用的離線飛行資訊 App，資料全部來自手機本身的感測器：GPS 地速、高度、航跡與位置、定位精度與時效、離線世界地圖，以及指南針。執行時不需要網路，飛航模式下也能用。
 
 狀態：原型。以 Android 為目標平台（側載 APK）；iOS 尚未在實機上測試。
 
 介面提供英文、簡體中文和繁體中文。預設跟隨手機的語言，也可以在「設定」中切換。
+
+## 安裝
+
+1. 從 [Releases](https://github.com/Mikaela0127/offline-flight-companion/releases) 下載 APK。
+2. 用發布說明中的 SHA-256 核對檔案：macOS 用 `shasum -a 256 <apk>`，Linux 用 `sha256sum <apk>`，Windows 用 `certutil -hashfile <apk> SHA256`。
+3. 在手機上開啟它，並允許安裝不明應用程式。
+
+需要 64 位元 ARM（arm64-v8a，近年的手機都是）的 Android 裝置，安裝檔約 225 MB，因為裡面包含世界地圖。每個發布版都用同一張憑證簽署，憑證的 SHA-256 是 `a9d89d4839386c4c26e6bb2f2d5f45a0387263cde9867bd4f4ed59aea99d0fbf`（和檔案的 SHA-256 不是同一個值；可用 Android SDK 的 `apksigner verify --print-certs <apk>` 查看）。只有憑證相同時，更新才能覆蓋安裝舊版本。想自己建置，見 [Android APK](#android-apk獨立版搭機用)。
 
 ## 顯示內容
 
@@ -26,24 +33,17 @@
 | 本次紀錄 | `src/flight.ts` | 首次定位耗時、定位在 30 秒內的時間佔比、定位次數、最高速度與高度。 |
 | 客艙高度（氣壓計） | `expo-sensors` `Barometer`（hPa）→ ISA 氣壓高度 | 次要資訊並有標示：客艙有加壓，得到的是客艙高度，不是飛機高度。iOS 僅限實機（模擬器沒有）；許多 Android 手機都有。 |
 
-App 啟動前的快取位置若被系統重送，會變暗顯示，也不算作首次定位。定位時效和本次紀錄的時間都以
-單調時鐘上的接收時間計算，因此手機時鐘不準（飛航模式下常見）也不會把即時定位誤判為過時。
-螢幕會保持常亮，因為手機鎖定後前景定位更新就會停止。
+App 啟動前的快取位置若被系統重送，會變暗顯示，也不算作首次定位。定位時效和本次紀錄的時間都以單調時鐘上的接收時間計算，因此手機時鐘不準（飛航模式下常見）也不會把即時定位誤判為過時。螢幕會保持常亮，因為手機鎖定後前景定位更新就會停止。
 
 ## 語言
 
-「設定 → 語言」提供系統預設（預設值）、English、简体中文和繁體中文。系統預設會依序檢查手機的
-偏好語言（`expo-localization`），採用第一個 App 支援的語言：繁體字的中文，或沒有標明簡繁體時
-台灣、香港、澳門的中文（以及粵語），顯示繁體中文；其他中文顯示簡體中文；英文顯示英文。
-都不符合時，App 使用英文。
+「設定 → 語言」提供系統預設（預設值）、English、简体中文和繁體中文。系統預設會依序檢查手機的偏好語言（`expo-localization`），採用第一個 App 支援的語言：繁體字的中文，或沒有標明簡繁體時台灣、香港、澳門的中文（以及粵語），顯示繁體中文；其他中文顯示簡體中文；英文顯示英文。都不符合時，App 使用英文。
 
-單位（km/h、kt、ft、m）、方位（N、NE…）、座標和地圖上的地名在所有語言中都維持原樣：內建的
-地圖樣式和字型只支援拉丁字母。字串都在 `src/i18n.ts`；新增語言只需在那裡多加一張字串表。
+單位（km/h、kt、ft、m）、方位（N、NE…）、座標和地圖上的地名在所有語言中都維持原樣：內建的地圖樣式和字型只支援拉丁字母。字串都在 `src/i18n.ts`；新增語言只需在那裡多加一張字串表。
 
 ## 執行
 
-地圖使用 MapLibre 的原生模組，所以 App 無法在 Expo Go 中執行，需要原生建置。支援的目標平台是
-Android（離線地圖資源只打包給 Android）：
+地圖使用 MapLibre 的原生模組，所以 App 無法在 Expo Go 中執行，需要原生建置。支援的目標平台是 Android（離線地圖資源只打包給 Android）：
 
 ```bash
 npm install
@@ -51,8 +51,7 @@ scripts/build-apk.sh                 # 獨立的 release APK，見下文
 npx expo run:android                 # 或在已連接的手機上安裝開發版
 ```
 
-在 iOS 上 App 可以建置（`npx expo run:ios`），但尚未在實機上測試，而且地圖資源還沒打包給
-iOS，所以地圖不會顯示圖磚。
+在 iOS 上 App 可以建置（`npx expo run:ios`），但尚未在實機上測試，而且地圖資源還沒打包給 iOS，所以地圖不會顯示圖磚。
 
 ## Android APK（獨立版，搭機用）
 
@@ -64,41 +63,17 @@ scripts/build-apk.sh
 這個腳本只在本機執行（不用 EAS）。需要：
 
 - JDK 17：`brew install openjdk@17`。
-- Android SDK，包含 `platform-tools`、`platforms;android-37.0`、`build-tools;37.0.0`、
-  `ndk;27.1.12297006` 和 `cmake;3.22.1`（`brew install --cask android-commandlinetools`，
-  再用 `sdkmanager` 安裝）。
-- 設定 `ANDROID_HOME`，可以放在環境變數或 `scripts/local.env`（從
-  `scripts/local.env.example` 複製）。該檔案也可以指定一個存放 SDK 的磁碟映像檔，腳本會在需要時
-  掛載：適合 SDK 放在 exFAT 外接硬碟的情況，因為 exFAT 沒有 NDK 需要的符號連結和 Unix 權限。
-- 離線地圖：`scripts/fetch-map-data.sh` 會下載一份 Protomaps 世界底圖版本，並把縮放 0-7
-  （約 190 MB）擷取到 `map-data/`；需要時建置腳本會自動執行它。
+- Android SDK，包含 `platform-tools`、`platforms;android-37.0`、`build-tools;37.0.0`、`ndk;27.1.12297006` 和 `cmake;3.22.1`（`brew install --cask android-commandlinetools`，再用 `sdkmanager` 安裝）。
+- 設定 `ANDROID_HOME`，可以放在環境變數或 `scripts/local.env`（從 `scripts/local.env.example` 複製）。該檔案也可以指定一個存放 SDK 的磁碟映像檔，腳本會在需要時掛載：適合 SDK 放在 exFAT 外接硬碟的情況，因為 exFAT 沒有 NDK 需要的符號連結和 Unix 權限。
+- 離線地圖：`scripts/fetch-map-data.sh` 會下載一份 Protomaps 世界底圖版本，並把縮放 0-7（約 190 MB）擷取到 `map-data/`；需要時建置腳本會自動執行它。
 
-建置只包含 arm64-v8a，並把記憶體限制在 3 GB 的 Gradle heap 和兩個 worker。APK 使用範本的
-debug keystore 簽署，其金鑰是公開的。側載自己建置的版本沒問題，但這不是商店發布版，用這種方式
-簽署的 APK 不應散布：任何人都能用同一把金鑰簽出一個「更新」。
+建置只包含 arm64-v8a，並把記憶體限制在 3 GB 的 Gradle heap 和兩個 worker。APK 使用建置機器自己的 debug keystore 簽署（`~/.android/debug.keystore`，由 Android 工具產生，每台機器各不相同；見 `plugins/withSigning.js`），而不是 React Native 範本附帶的 debug 金鑰：那把金鑰在每個專案中都一樣，是公開的。找不到該 keystore 時建置會停止，建置完成後會顯示簽署憑證的 SHA-256（若是範本金鑰則建置失敗）。Android 只接受同一把金鑰簽署的更新，所以請備份這個檔案：沒有它，新建置的版本就無法覆蓋已安裝的 App。這不是 Play 商店的發布版。
 
-安裝方式：把 APK 複製到手機上開啟（允許「安裝不明應用程式」），或開啟 USB 偵錯後執行
-`$ANDROID_HOME/platform-tools/adb install -r <apk>`。
-
-## iCloud 與自動產生的資料夾
-
-如果專案放在 iCloud 雲碟同步的資料夾（例如 `~/Documents`）：iCloud 會略過名稱以 `.nosync`
-結尾的項目。因此自動產生的資料夾 `node_modules`、`android`、`ios` 和 `map-data` 都放在
-`*.nosync` 資料夾中，並以原名稱建立指向它的符號連結。`scripts/nosync.sh`（`npm run nosync`）
-負責建立這些資料夾和連結；在 `scripts/local.env` 設定 `NOSYNC=1`，`scripts/build-apk.sh`
-就會在 prebuild 前後執行它。不在 iCloud 同步資料夾裡就不要開啟。
-
-- npm 會把符號連結的 `node_modules` 變回真正的資料夾。每次 `npm install` 或
-  `npx expo install` 之後都要執行 `npm run nosync`。
-- SDK 58 的 prebuild 會清空 `android/`，除非加上 `--no-clean`，清空時也會取代符號連結。
-  `scripts/build-apk.sh` 會傳入 `--no-clean`，並在 prebuild 前後執行 `nosync.sh`。
-- iCloud 可能把同步資料夾中已刪除的檔案還原成 `name 2.ext` 這樣的衝突副本。在這些資料夾移出
-  同步範圍之前，這類副本曾讓建置失敗兩次。
+安裝方式：把 APK 複製到手機上開啟（允許「安裝不明應用程式」），或開啟 USB 偵錯後執行 `$ANDROID_HOME/platform-tools/adb install -r <apk>`。
 
 ## iOS 獨立版（未測試）
 
-`npx expo run:ios --device --configuration Release` 需要 CocoaPods、在 Xcode 中登入
-Apple ID，以及在 iPhone 上開啟開發者模式。免費 Apple ID 的簽署效期是 7 天。
+`npx expo run:ios --device --configuration Release` 需要 CocoaPods、在 Xcode 中登入 Apple ID，以及在 iPhone 上開啟開發者模式。免費 Apple ID 的簽署效期是 7 天。
 
 ## 測試
 
@@ -111,15 +86,11 @@ npm run typecheck
 
 - `App.tsx`：唯一的畫面。
 - `src/sensors.ts`：hooks，包括 GPS 監看（BestForNavigation，約 1 Hz）、氣壓計、朝向。
-- `src/flight.ts`、`src/units.ts`、`src/heading.ts`、`src/i18n.ts`：純邏輯，有單元測試：
-  單位換算、原始欄位的有效性、ISA 氣壓高度、本次紀錄統計、指南針計算、介面字串與系統語言判斷。
+- `src/flight.ts`、`src/units.ts`、`src/heading.ts`、`src/i18n.ts`：純邏輯，有單元測試：單位換算、原始欄位的有效性、ISA 氣壓高度、本次紀錄統計、指南針計算、介面字串與系統語言判斷。
 - `src/FlightMap.tsx`、`src/CompassCard.tsx`、`src/SettingsScreen.tsx`：各張卡片。
 - `modules/heading-sensor/`：一個小型本機 Expo 模組（Android），讀取旋轉向量感測器及其精度估計。
 - `plugins/withMapAssets.js`、`scripts/`：地圖打包與本機 APK 建置。
 
 ## 授權
 
-程式碼：MIT（見 `LICENSE`）。`src/map/` 中自動產生的地圖樣式來自 Protomaps，採 BSD-3-Clause
-授權；地圖資料 © OpenStreetMap contributors，採 ODbL 授權；Noto 字型採 SIL Open Font
-License。詳細內容與完整條款見 `THIRD_PARTY_NOTICES.md`。地圖資料和字型在建置時下載，不包含在
-本 repository 中。
+程式碼：MIT（見 `LICENSE`）。`src/map/` 中自動產生的地圖樣式來自 Protomaps，採 BSD-3-Clause 授權；地圖資料 © OpenStreetMap contributors，採 ODbL 授權；Noto 字型採 SIL Open Font License。詳細內容與完整條款見 `THIRD_PARTY_NOTICES.md`。地圖資料和字型在建置時下載，不包含在本 repository 中。
