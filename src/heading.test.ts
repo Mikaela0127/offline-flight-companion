@@ -120,3 +120,35 @@ test('headingQuality', () => {
   assert.equal(headingQuality(29.8), 'fair');
   assert.equal(headingQuality(31), 'poor');
 });
+
+// iOS: HeadingSensorModule.swift reads device +X from CoreMotion's attitude.rotationMatrix
+// in the xMagneticNorthZVertical frame (x north, y west, z up). CMRotationMatrix maps
+// reference vectors to device ones, so its rows are the device axes in that frame, and the
+// module sends rightEast = -m12, rightNorth = m11. Model that here for any orientation.
+function coreMotionRightAxis(headingDeg: number, tiltUpDeg: number, rollDeg = 0) {
+  const h = rad(headingDeg);
+  const fwd: V = [Math.sin(h), Math.cos(h), 0];
+  const right: V = [Math.cos(h), -Math.sin(h), 0];
+  const up: V = [0, 0, 1];
+  const y = mix(fwd, Math.cos(rad(tiltUpDeg)), up, Math.sin(rad(tiltUpDeg)));
+  const x = mix(right, Math.cos(rad(rollDeg)), cross(y, right), Math.sin(rad(rollDeg)));
+  const nwu = (v: V): V => [v[1], -v[0], v[2]]; // (east, north, up) -> (north, west, up)
+  const [m11, m12] = nwu(x); // row 1 of R: device +X in the reference frame
+  return { rightEast: -m12, rightNorth: m11 };
+}
+
+test('CoreMotion rotation matrix row 1 gives the heading (iOS module)', () => {
+  for (const h of [0, 37, 90, 200, 330]) {
+    for (const [tilt, roll] of [[0, 0], [50, 0], [90, 0], [89.99, 0], [0, 30], [0, -45]]) {
+      const { rightEast, rightNorth } = coreMotionRightAxis(h, tilt, roll);
+      closeDeg(headingFromRightAxis(rightEast, rightNorth), h);
+    }
+  }
+  // Worked cases: flat, top to magnetic north; upright, back to the east.
+  const flat = coreMotionRightAxis(0, 0);
+  close(flat.rightEast, 1);
+  close(flat.rightNorth, 0);
+  const upright = coreMotionRightAxis(90, 90);
+  close(upright.rightEast, 0);
+  close(upright.rightNorth, -1);
+});
