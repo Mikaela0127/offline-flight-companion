@@ -62,3 +62,14 @@ yarn-error.*
 *.aab
 *.keystore
 .env
+
+# agent instructions and session notes: never published (the global ignore file
+# only exists on one machine). STATE.md is anchored because macOS git matches
+# ignore patterns case-insensitively.
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+/docs/STATE.md
+.claude/
+.gemini/
