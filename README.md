@@ -17,8 +17,8 @@ airplane mode.
 <p align="center"><sub>Simulated cruise in the Android emulator: position, speed, altitude and compass were fed by a script. Not a real flight.</sub></p>
 
 Status: prototype. Android is the target (sideloaded APK). iOS builds for the iOS
-Simulator, unsigned (see [iOS](#ios-simulator-build-unsigned)); it is untested on an
-iPhone.
+Simulator, unsigned (see [iOS](#ios-simulator-build-unsigned)); a build signed in Xcode
+has been tested on one iPhone. Neither has been tested in flight yet.
 
 The interface is in English, Simplified Chinese (简体中文) and Traditional Chinese
 (繁體中文). By default it follows the phone's language; it can be changed in Settings.
@@ -156,9 +156,11 @@ has no barometer, so the cabin altitude card says so.
 
 The app needs iOS 17 or later (`ios.deploymentTarget` in `app.json`). A Simulator build
 does not run on an iPhone. Installing on a real iPhone needs the app
-signed with your own Apple account (for example `npx expo run:ios --device` with an Apple
-ID in Xcode and Developer Mode on the phone); this project does not cover that, and it is
-untested.
+signed with your own Apple account: after `scripts/build-ios.sh`, open
+`ios/FlightCompanion.xcworkspace` in Xcode, choose your team and a bundle identifier of
+your own under Signing & Capabilities, turn on Developer Mode on the phone, and run. This
+was tested on one iPhone with a free Apple account (Personal Team). `expo prebuild`
+resets the team and the bundle identifier.
 
 ## Test
 

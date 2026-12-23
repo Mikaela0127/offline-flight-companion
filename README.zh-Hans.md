@@ -15,7 +15,7 @@
 </p>
 <p align="center"><sub>在 Android 模拟器中模拟的巡航：位置、速度、高度和指南针数据由脚本输入，并非真实航班。</sub></p>
 
-状态：原型。以 Android 为目标平台（侧载 APK）。iOS 可以构建为未签名的 iOS 模拟器版本（见 [iOS](#ios模拟器版本未签名)）；尚未在 iPhone 上测试。
+状态：原型。以 Android 为目标平台（侧载 APK）。iOS 可以构建为未签名的 iOS 模拟器版本（见 [iOS](#ios模拟器版本未签名)）；用 Xcode 签名的版本已在一台 iPhone 上测试过。两个平台都还没有在飞行中测试。
 
 界面提供英文、简体中文和繁体中文。默认跟随手机的语言，也可以在“设置”中切换。
 
@@ -101,7 +101,7 @@ xcrun simctl launch booted local.personal.flightcompanion
 
 在模拟器中，可以通过“Features → Location”设置位置或路线。模拟器没有气压计，所以客舱高度卡片会显示没有气压计。
 
-应用需要 iOS 17 或更新版本（`app.json` 中的 `ios.deploymentTarget`）。模拟器版本不能在 iPhone 上运行。要安装到真正的 iPhone，需要用你自己的 Apple 账户签名（例如在 Xcode 中登录 Apple ID、在手机上开启开发者模式后运行 `npx expo run:ios --device`）；本项目不涵盖这部分，也未经测试。
+应用需要 iOS 17 或更新版本（`app.json` 中的 `ios.deploymentTarget`）。模拟器版本不能在 iPhone 上运行。要安装到真正的 iPhone，需要用你自己的 Apple 账户签名：运行 `scripts/build-ios.sh` 后，用 Xcode 打开 `ios/FlightCompanion.xcworkspace`，在 Signing & Capabilities 中选择你的团队并填写自己的 Bundle Identifier，在手机上开启开发者模式，然后运行。这个方法已用免费的 Apple 账户（Personal Team）在一台 iPhone 上测试过。`expo prebuild` 会重置团队和 Bundle Identifier。
 
 ## 测试
 
