@@ -154,13 +154,29 @@ Drive, as `build-apk.sh` does.
 In the Simulator, set a position or a route under Features → Location. The Simulator
 has no barometer, so the cabin altitude card says so.
 
-The app needs iOS 17 or later (`ios.deploymentTarget` in `app.json`). A Simulator build
-does not run on an iPhone. Installing on a real iPhone needs the app
-signed with your own Apple account: after `scripts/build-ios.sh`, open
-`ios/FlightCompanion.xcworkspace` in Xcode, choose your team and a bundle identifier of
-your own under Signing & Capabilities, turn on Developer Mode on the phone, and run. This
-was tested on one iPhone with a free Apple account (Personal Team). `expo prebuild`
-resets the team and the bundle identifier.
+The app needs iOS 17 or later (`ios.deploymentTarget` in `app.json`).
+
+### On an iPhone
+
+A Simulator build does not run on an iPhone; the app has to be signed with your own Apple
+account. These steps were tested on one iPhone with a free account (Personal Team):
+
+1. Run `scripts/build-ios.sh` once. It generates the Xcode project and adds the map.
+2. Open `ios/FlightCompanion.xcworkspace` and add your Apple account under Xcode →
+   Settings → Accounts.
+3. Select the FlightCompanion target → Signing & Capabilities: choose your team and a
+   bundle identifier of your own.
+4. Product → Scheme → Edit Scheme → Run: set Build Configuration to **Release**. The
+   default, Debug, loads its code from a development server on the Mac, so it does not
+   work offline.
+5. Turn on Developer Mode on the phone (Settings → Privacy & Security), select the phone
+   as the run destination and run.
+6. If iOS refuses to open the app, trust your account under Settings → General → VPN &
+   Device Management.
+
+With a free account the app stops opening after 7 days, until you run it from Xcode
+again: install it shortly before the flight. Running `scripts/build-ios.sh` again can
+reset the team, the bundle identifier and the build configuration.
 
 ## Test
 

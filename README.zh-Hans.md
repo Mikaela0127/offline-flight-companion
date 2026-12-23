@@ -101,7 +101,20 @@ xcrun simctl launch booted local.personal.flightcompanion
 
 在模拟器中，可以通过“Features → Location”设置位置或路线。模拟器没有气压计，所以客舱高度卡片会显示没有气压计。
 
-应用需要 iOS 17 或更新版本（`app.json` 中的 `ios.deploymentTarget`）。模拟器版本不能在 iPhone 上运行。要安装到真正的 iPhone，需要用你自己的 Apple 账户签名：运行 `scripts/build-ios.sh` 后，用 Xcode 打开 `ios/FlightCompanion.xcworkspace`，在 Signing & Capabilities 中选择你的团队并填写自己的 Bundle Identifier，在手机上开启开发者模式，然后运行。这个方法已用免费的 Apple 账户（Personal Team）在一台 iPhone 上测试过。`expo prebuild` 会重置团队和 Bundle Identifier。
+应用需要 iOS 17 或更新版本（`app.json` 中的 `ios.deploymentTarget`）。
+
+### 安装到 iPhone
+
+模拟器版本不能在 iPhone 上运行，应用需要用你自己的 Apple 账户签名。以下步骤已用免费账户（Personal Team）在一台 iPhone 上测试过：
+
+1. 运行一次 `scripts/build-ios.sh`，它会生成 Xcode 项目并加入地图。
+2. 打开 `ios/FlightCompanion.xcworkspace`，在 Xcode → Settings → Accounts 中添加你的 Apple 账户。
+3. 选择 FlightCompanion target → Signing & Capabilities，选择你的团队，并填写自己的 Bundle Identifier。
+4. Product → Scheme → Edit Scheme → Run，把 Build Configuration 设为 **Release**。默认的 Debug 版要从 Mac 上的开发服务器加载代码，离线时无法使用。
+5. 在手机上开启开发者模式（设置 → 隐私与安全性），在 Xcode 中选择这台手机作为运行目标，然后运行。
+6. 如果 iOS 拒绝打开应用，请在“设置 → 通用 → VPN 与设备管理”中信任你的账户。
+
+使用免费账户时，应用 7 天后将无法打开，需要从 Xcode 重新运行一次，所以请在临近飞行时安装。再次运行 `scripts/build-ios.sh` 可能会重置团队、Bundle Identifier 和构建配置。
 
 ## 测试
 
