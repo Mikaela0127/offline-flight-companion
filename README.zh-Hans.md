@@ -2,6 +2,8 @@
 
 [English](README.md) | **简体中文** | [繁體中文](README.zh-Hant.md)
 
+> ⭐ 如果觉得有用，请在 GitHub 上[点个 Star](https://github.com/Mikaela0127/offline-flight-companion)，让更多旅客找到它。
+
 > 本文译自英文版 [README.md](README.md)；两者如有出入，以英文版为准。
 
 为没有椅背屏幕的航班准备的离线飞行信息应用，数据全部来自手机自带的传感器：GPS 地速、高度、航迹和位置、定位精度与时效、离线世界地图，以及指南针。运行时不需要网络，飞行模式下也能用。
