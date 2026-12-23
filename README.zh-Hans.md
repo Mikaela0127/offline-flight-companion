@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文** | [繁體中文](README.zh-Hant.md)
 
-> ⭐ 如果觉得有用，请在 GitHub 上[点个 Star](https://github.com/Mikaela0127/offline-flight-companion)，让更多旅客找到它。
+[![点个 Star 支持](https://img.shields.io/badge/%E7%82%B9%E4%B8%AA_Star_%E6%94%AF%E6%8C%81-f0b429?style=for-the-badge&logo=github&logoColor=1f2328)](https://github.com/Mikaela0127/offline-flight-companion)
 
 > 本文译自英文版 [README.md](README.md)；两者如有出入，以英文版为准。
 

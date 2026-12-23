@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md)
 
-> ⭐ If you find this useful, please [star it on GitHub](https://github.com/Mikaela0127/offline-flight-companion): it helps other travellers find it.
+[![Star this project](https://img.shields.io/badge/Star_this_project-f0b429?style=for-the-badge&logo=github&logoColor=1f2328)](https://github.com/Mikaela0127/offline-flight-companion)
 
 An offline in-flight readout for flights without seatback screens, from the phone's own
 sensors: GPS ground speed, altitude, track and position, fix accuracy and age, an
