@@ -8,6 +8,13 @@
 
 为没有椅背屏幕的航班准备的离线飞行信息应用，数据全部来自手机自带的传感器：GPS 地速、高度、航迹和位置、定位精度与时效、离线世界地图，以及指南针。运行时不需要网络，飞行模式下也能用。
 
+<p align="center">
+  <img src="docs/screenshots/main.png" width="240" alt="主画面：地速 907 km/h、GPS 高度 37,001 ft、航迹 0° N，上方是地图卡片">
+  <img src="docs/screenshots/map.png" width="240" alt="全屏离线地图，显示亚速尔群岛以北的航迹">
+  <img src="docs/screenshots/compass.png" width="240" alt="指南针卡片：手机朝向 8° N，表盘上标出 GPS 航迹">
+</p>
+<p align="center"><sub>在 Android 模拟器中模拟的巡航：位置、速度、高度和指南针数据由脚本输入，并非真实航班。</sub></p>
+
 状态：原型。以 Android 为目标平台（侧载 APK）。iOS 可以构建为未签名的 iOS 模拟器版本（见 [iOS](#ios模拟器版本未签名)）；尚未在 iPhone 上测试。
 
 界面提供英文、简体中文和繁体中文。默认跟随手机的语言，也可以在“设置”中切换。

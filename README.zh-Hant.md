@@ -8,6 +8,13 @@
 
 給沒有椅背螢幕的航班用的離線飛行資訊 App，資料全部來自手機本身的感測器：GPS 地速、高度、航跡與位置、定位精度與時效、離線世界地圖，以及指南針。執行時不需要網路，飛航模式下也能用。
 
+<p align="center">
+  <img src="docs/screenshots/main.png" width="240" alt="主畫面：地速 907 km/h、GPS 高度 37,001 ft、航跡 0° N，上方是地圖卡片">
+  <img src="docs/screenshots/map.png" width="240" alt="全螢幕離線地圖，顯示亞速群島以北的航跡">
+  <img src="docs/screenshots/compass.png" width="240" alt="指南針卡片：手機朝向 8° N，錶盤上標出 GPS 航跡">
+</p>
+<p align="center"><sub>在 Android 模擬器中模擬的巡航：位置、速度、高度和指南針資料由腳本輸入，並非真實航班。</sub></p>
+
 狀態：原型。以 Android 為目標平台（側載 APK）。iOS 可以建置為未簽署的 iOS 模擬器版本（見 [iOS](#ios模擬器版本未簽署)）；尚未在 iPhone 上測試。
 
 介面提供英文、簡體中文和繁體中文。預設跟隨手機的語言，也可以在「設定」中切換。

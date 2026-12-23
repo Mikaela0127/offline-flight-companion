@@ -9,6 +9,13 @@ sensors: GPS ground speed, altitude, track and position, fix accuracy and age, a
 offline world map, and a compass. No network is needed at runtime: it works in
 airplane mode.
 
+<p align="center">
+  <img src="docs/screenshots/main.png" width="240" alt="Main screen: ground speed 907 km/h, GPS altitude 37,001 ft, track 0° N, with the map card">
+  <img src="docs/screenshots/map.png" width="240" alt="Full-screen offline map with the flight track north of the Azores">
+  <img src="docs/screenshots/compass.png" width="240" alt="Compass card: phone heading 8° N, with the GPS track marked on the dial">
+</p>
+<p align="center"><sub>Simulated cruise in the Android emulator: position, speed, altitude and compass were fed by a script. Not a real flight.</sub></p>
+
 Status: prototype. Android is the target (sideloaded APK). iOS builds for the iOS
 Simulator, unsigned (see [iOS](#ios-simulator-build-unsigned)); it is untested on an
 iPhone.
